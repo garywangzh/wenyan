@@ -1,0 +1,13 @@
+# 文言凿空 · 贡献/审核后端
+# 用 `npx wrangler deploy` 部署 Worker；Pages Functions 见 README。
+name = "wenyan-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wenyan-apac"
+database_id = "1f430857-83bf-4d8d-920c-6884be1403f4"
+
+[observability]
+enabled = true

@@ -147,3 +147,9 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# 文言凿空 · 后端本地文件（含密钥，绝不提交）
+backend/.dev.vars
+backend/.deploy.json
+backend/pages/
+backend/.wrangler/

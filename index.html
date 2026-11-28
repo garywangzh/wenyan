@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -1165,6 +1165,53 @@ body.app-on::after{opacity:1}
   text-decoration-thickness:1px;text-underline-offset:.18em}
 .q-opt .seg{font-variant-east-asian:normal}
 .q-opt .seg i{font-style:normal;color:var(--gold);margin:0 .18em;opacity:.85}
+
+/* ============ 众包修订 / 凿空 / 审核 ============ */
+.fld select{width:100%;border:1px solid var(--line-2);background:rgba(255,255,255,.6);border-radius:9px;
+  padding:10px 12px;font:inherit;font-size:13.5px;color:var(--ink);outline:none}
+.fld select:focus{border-color:var(--gold);background:#fff;box-shadow:0 0 0 3px rgba(169,131,76,.12)}
+.w[data-ins]{border-bottom:1px dashed rgba(169,131,76,.6);padding-bottom:1px}
+.insbar{display:flex;justify-content:flex-end;margin:-2px 0 12px}
+.insbtn{font-size:10.5px;letter-spacing:.08em;color:var(--muted);border:1px dashed var(--line-2);
+  border-radius:100px;padding:3px 11px;background:transparent;transition:.25s var(--ease)}
+.insbtn:hover{color:#fff;background:var(--gold);border-color:var(--gold)}
+.wyver{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font-size:10.5px;letter-spacing:.12em;
+  color:var(--muted);cursor:pointer;border-bottom:1px dashed transparent;user-select:none}
+.wyver:hover{color:var(--ink-3);border-color:var(--line-2)}
+.wyver .dot{width:5px;height:5px;border-radius:50%;background:var(--jade);opacity:.85}
+.wyver.off .dot{background:var(--muted)}
+.wyver.off{color:var(--muted)}
+.revdot{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:100px;
+  background:var(--red);color:#fff;font-size:9.5px;text-align:center;margin-left:5px;padding:0 4px}
+#revList{max-height:52vh;overflow:auto;margin:10px 0 4px;padding-right:2px}
+.revitem{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:rgba(255,255,255,.45)}
+.revitem .rh{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);letter-spacing:.05em;flex-wrap:wrap}
+.revitem .rh b{color:var(--ink-2);font-weight:600}
+.revitem .kind{font-size:10px;border:1px solid var(--line-2);border-radius:100px;padding:1px 7px;color:var(--ink-3)}
+.revitem .ctx{font-family:var(--serif);font-size:14.5px;line-height:1.9;color:var(--ink-2);margin:7px 0 4px}
+.revitem .ctx mark{background:rgba(201,168,106,.35);color:var(--ink);padding:0 2px;border-radius:2px}
+.revitem .diff{font-size:12.5px;color:var(--ink-3);line-height:1.85}
+.revitem .diff s{color:var(--muted)}
+.revitem .diff em{font-style:normal;color:var(--red);font-weight:600}
+.revitem .note{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.7}
+.revitem .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.revitem .acts button{font-size:11.5px;border:1px solid var(--line-2);border-radius:100px;padding:4px 12px}
+.revitem .acts button.ok{background:var(--jade);color:#fff;border-color:var(--jade)}
+.revitem .acts button.no{color:var(--red);border-color:rgba(168,52,42,.4)}
+.revitem .acts button:hover{filter:brightness(.96)}
+.revtabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.revtabs button{font-size:11.5px;border:1px solid var(--line-2);border-radius:100px;padding:4px 12px;color:var(--ink-3)}
+.revtabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mkprev{font-family:var(--serif);font-size:15px;line-height:2;color:var(--ink-2);background:rgba(255,255,255,.45);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 10px;max-height:150px;overflow:auto}
+.mkprev mark{background:rgba(168,52,42,.16);color:var(--ink);padding:0 2px;border-radius:2px}
+.occrow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;min-height:4px}
+.occrow button{font-size:11px;border:1px solid var(--line-2);border-radius:100px;padding:3px 9px;color:var(--ink-3)}
+.occrow button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.mkmsg{font-size:12px;color:var(--red);min-height:18px;margin:2px 0 8px;line-height:1.6}
+.mkmsg.ok{color:var(--jade)}
+.revmsg{font-size:12px;color:var(--red);min-height:16px;line-height:1.6}
+.tinyhint{font-size:11.5px;color:var(--muted);line-height:1.8}
 </style>
 </head>
 <body>
@@ -1243,6 +1290,7 @@ body.app-on::after{opacity:1}
         <button class="ghost" id="saveBtn">存档</button>
       </div>
       <div class="copy">© 王子豪</div>
+      <div class="wyver" id="wyVer" title="线上资料版本 · 点按刷新"><span class="dot"></span><span id="wyVerTxt">数据 v—</span></div>
     </div>
   </aside>
   <div class="mask" id="mask"></div>
@@ -1256,6 +1304,7 @@ body.app-on::after{opacity:1}
       <nav class="modes"><button data-m="zi" class="on">逐篇自测</button><button data-m="shi">答案速查</button><button data-m="chou">全局抽查</button><button data-m="ex">真卷</button></nav>
       <div class="moremenu" id="moreMenu">
         <button class="tbtn" id="adminBtn" title="管理员：修改词义 / 译文">管理</button>
+        <button class="tbtn" id="reviewBtn" title="审核用户贡献 / 版本回滚" hidden>审核<span class="revdot" id="revDot" hidden>0</span></button>
         <button class="tbtn" id="undoBtn" title="撤销上一次修改" hidden>撤销</button>
         <button class="tbtn" id="expBtn" title="选择篇目导出 / 打印">导出</button>
         <button class="tbtn" id="cover3">封面</button>
@@ -1389,6 +1438,7 @@ body.app-on::after{opacity:1}
         <span class="fav" id="fav" title="收藏：三档，档位越高，随机自测中越常考到它"></span>
         <button id="prevB">← 上一空</button>
         <button id="nextB">下一空 →</button>
+        <button id="cardFix" title="这条释义有误？提交修订，管理员审核后才会生效">报错 / 修订</button>
         <button id="hideB">遮住</button>
         <button class="x" id="cardX">×</button>
       </div>
@@ -1421,16 +1471,18 @@ body.app-on::after{opacity:1}
 <div class="modal" id="cusModal">
   <div class="box" style="max-width:640px">
     <h3>自建词条</h3>
-    <div class="sm">录入实词与义项（可多条），例句中的该词会自动挖空，并可进入收藏与随机自测</div>
+    <div class="sm">录入实词与义项（可多条），例句中的该词会自动挖空；「保存到本机」只影响当前浏览器，「提交审核」由管理员审核后进入线上版本</div>
     <div class="cus-field">
       <label>实词</label>
       <input id="cusW" placeholder="如：恨、属、致辞" autocomplete="off">
     </div>
     <div id="cusRows"></div>
     <button class="ghost" id="cusAddRow">＋ 再加一个义项</button>
+    <label class="fld" style="margin-top:12px"><span>署名（可选，默认匿名）</span><input id="cusAuthor" maxlength="24" placeholder="匿名" autocomplete="off"></label>
     <div id="cusMsg" class="cus-msg"></div>
     <div class="saveacts" style="margin-top:14px">
-      <button id="cusSave" class="primary">保存</button>
+      <button id="cusSave">保存到本机</button>
+      <button id="cusSubmit" class="primary">提交审核</button>
       <button id="cusCancel">取消</button>
     </div>
   </div>
@@ -1459,12 +1511,76 @@ body.app-on::after{opacity:1}
   </div>
 </div>
 
+<div class="modal" id="mkModal">
+  <div class="box" style="max-width:620px">
+    <h3>新增凿空</h3>
+    <div class="sm" id="mkSub">在教材原文里选定一个词，把它凿成新的义项</div>
+    <label class="fld"><span>段落</span><select id="mkPi"></select></label>
+    <div class="mkprev" id="mkPrev"></div>
+    <label class="fld"><span>词（必须是本段原文里连续出现的字）</span><input id="mkW" maxlength="12" placeholder="如：疾" autocomplete="off"></label>
+    <div class="occrow" id="mkOcc"></div>
+    <label class="fld"><span>释义</span><input id="mkM" maxlength="200" placeholder="如：劲疾" autocomplete="off"></label>
+    <label class="fld"><span>备注（可选，审核者可见）</span><input id="mkNote" maxlength="300" autocomplete="off"></label>
+    <div class="mkmsg" id="mkMsg"></div>
+    <div class="tinyhint">「仅本机」只影响当前浏览器；「发布到线上」需要管理员登录，发布后所有访客可见。发布前会先存档当前版本，可回滚。</div>
+    <div class="saveacts" style="margin-top:12px">
+      <button id="mkLocal">仅本机保存</button>
+      <button id="mkPublish" class="primary">发布到线上</button>
+      <button id="mkCancel">取消</button>
+    </div>
+    <button class="close" id="mkClose">关闭</button>
+  </div>
+</div>
+
+<div class="modal" id="contribModal">
+  <div class="box" style="max-width:560px">
+    <h3>修订释义</h3>
+    <div class="sm" id="contribSub">提交后进入审核队列，通过前线上仍用现在的版本</div>
+    <div class="mkprev" id="contribCtx"></div>
+    <label class="fld"><span>词</span><input id="contribW" disabled></label>
+    <label class="fld"><span>现在线上的释义</span><input id="contribOld" disabled></label>
+    <label class="fld"><span>你建议的释义</span><input id="contribM" maxlength="200" autocomplete="off"></label>
+    <label class="fld"><span>说明（可选，审核者可见）</span><input id="contribNote" maxlength="300" autocomplete="off"></label>
+    <label class="fld"><span>署名（可选，默认匿名）</span><input id="contribAuthor" maxlength="24" placeholder="匿名" autocomplete="off"></label>
+    <div class="mkmsg" id="contribMsg"></div>
+    <div class="saveacts" style="margin-top:12px">
+      <button id="contribSend" class="primary">提交审核</button>
+      <button id="contribClose2">取消</button>
+    </div>
+    <button class="close" id="contribClose">关闭</button>
+  </div>
+</div>
+
+<div class="modal" id="reviewModal">
+  <div class="box" style="max-width:880px">
+    <h3>审核台</h3>
+    <div class="sm" id="revSub">用户提交的修订先进入这里，通过后才会发布为新的线上版本；驳回则保留归档、线上不变</div>
+    <div id="revLogin" hidden>
+      <label class="fld"><span>管理员口令</span><input id="revPass" type="password" autocomplete="off"></label>
+      <div class="saveacts"><button id="revLoginBtn" class="primary">登录审核台</button></div>
+    </div>
+    <div class="revtabs" id="revTabs">
+      <button data-t="pending" class="on">待审 <b id="revPendingN">0</b></button>
+      <button data-t="rejected">已驳回</button>
+      <button data-t="versions">版本记录</button>
+    </div>
+    <div id="revList"></div>
+    <div class="revmsg" id="revMsg"></div>
+    <div class="saveacts" style="margin-top:8px">
+      <button id="revRefresh">刷新</button>
+      <button id="revClose2">关闭</button>
+    </div>
+    <button class="close" id="revClose">关闭</button>
+  </div>
+</div>
+
 <div class="modal" id="adminModal">
   <div class="box" style="max-width:480px">
     <h3 id="adminTitle">管理员</h3>
     <div class="sm" id="adminSub">输入口令以启用编辑</div>
     <div id="adminPassWrap">
       <input id="adminPass" type="password" placeholder="口令" autocomplete="off">
+      <div class="tinyhint" style="margin-top:8px">审核后台连不上时，可输入 wyzk 进入离线管理（只在本机生效，不能发布 / 审核）。</div>
       <div class="saveacts" style="margin-top:16px">
         <button id="adminOk" class="primary">进入</button>
         <button id="adminCancel">取消</button>
@@ -1508,7 +1624,7 @@ body.app-on::after{opacity:1}
 <div class="modal" id="modal">
   <div class="box">
     <h3>写入记录</h3>
-    <div class="sm">Written into file · <b id="buildTag">2026-10-30</b></div>
+    <div class="sm">Written into file · <b id="buildTag">2026-11-28</b></div>
     <div id="writeLog"></div>
     <button class="close" id="mclose">知道了</button>
   </div>
@@ -1758,6 +1874,84 @@ ART.forEach(a => {
 })();
 </script>
 <script>
+/* ============ 凿空插入：线上审核通过 / 本机草稿 ============ */
+const INSERTS_REMOTE = [];
+const INSERTS_LOCAL = (() => {
+  try { const v = JSON.parse(localStorage.getItem('wenyan.inserts.v1') || '[]'); return Array.isArray(v) ? v : []; }
+  catch(e){ return []; }
+})();
+const INS_MAP = new Map();
+const INS_BY_ID = new Map();
+
+function insetKey(aid, bi){ return aid + ':b' + bi; }
+
+function insertBlankInto(a, ins){
+  if (!a || !Array.isArray(a.ps) || !Array.isArray(a.ans)) return false;
+  if (!ins || typeof ins.id !== 'string' || !ins.id) return false;
+  if (!Number.isInteger(ins.pi) || !a.ps[ins.pi]) return false;
+  if (!Number.isInteger(ins.off) || ins.off < 0) return false;
+  if (typeof ins.w !== 'string' || !ins.w) return false;
+  if (INS_BY_ID.has(ins.id)) return true;
+  const p = a.ps[ins.pi];
+  let acc = 0;
+  for (let i = 0; i < p.length; i++){
+    const seg = p[i];
+    if (seg[0] === 'g') continue;
+    const t = seg[0] === 't' ? seg[1] : (a.ans[seg[1]] ? a.ans[seg[1]][0] : '');
+    if (ins.off < acc + t.length){
+      if (seg[0] !== 't') return false;
+      const cut = ins.off - acc;
+      if (seg[1].slice(cut, cut + ins.w.length) !== ins.w) return false;
+      const bi = a.ans.length;
+      a.ans.push([ins.w, ins.m]);
+      const parts = [];
+      if (cut > 0) parts.push(['t', seg[1].slice(0, cut)]);
+      parts.push(['b', bi]);
+      if (cut + ins.w.length < seg[1].length) parts.push(['t', seg[1].slice(cut + ins.w.length)]);
+      p.splice(i, 1, ...parts);
+      INS_MAP.set(insetKey(a.id, bi), ins);
+      INS_BY_ID.set(ins.id, ins);
+      ins._bi = bi;
+      a.n = String(a.ans.length);
+      return true;
+    }
+    acc += t.length;
+  }
+  if (ins.off === acc){
+    const bi = a.ans.length;
+    a.ans.push([ins.w, ins.m]);
+    p.push(['b', bi]);
+    INS_MAP.set(insetKey(a.id, bi), ins);
+    INS_BY_ID.set(ins.id, ins);
+    ins._bi = bi;
+    a.n = String(a.ans.length);
+    return true;
+  }
+  return false;
+}
+
+function applyInsertList(list){
+  let n = 0, bad = 0;
+  (list || []).forEach(ins => {
+    if (!ins || !ins.id || INS_BY_ID.has(ins.id)) return;
+    const dup = [...INS_BY_ID.values()].some(x => x && x.aid === ins.aid && x.pi === ins.pi && x.off === ins.off && x.w === ins.w);
+    if (dup) return;   // 本机草稿与线上同一处，避免重复凿空
+    const a = ART.find(x => x.id === ins.aid);
+    if (a && insertBlankInto(a, ins)) n++;
+    else bad++;
+  });
+  return { n, bad };
+}
+
+applyInsertList(INSERTS_LOCAL);
+window.__INS_MAP = INS_MAP;
+window.__INS_BY_ID = INS_BY_ID;
+window.__applyInsertList = applyInsertList;
+window.__insertBlankInto = insertBlankInto;
+window.__INSERTS_LOCAL = INSERTS_LOCAL;
+window.__INSERTS_REMOTE = INSERTS_REMOTE;
+</script>
+<script>
 /* 实词收藏：0~3 档，档位越高，随机自测中出现越频繁 */
 const FAV = {
   KEY: 'wenyan.fav.v1',
@@ -1835,10 +2029,10 @@ const FAV = {
   }
 
   /* ---------- 正文 ---------- */
-  function slot(a, key, txt, cls){
+  function slot(a, key, txt, cls, ins){
     const on = doneOf(a).has(key);
     const val = on ? esc(txt) : (key[0] === 'p' ? '句式' : '？');
-    return `\u2060<span class="bl ${cls}${on ? ' on' : ''}" data-k="${key}" tabindex="0" role="button">${val}</span>`;
+    return `\u2060<span class="bl ${cls}${on ? ' on' : ''}" data-k="${key}"${ins ? ` data-ins="${ins.id}"` : ''} tabindex="0" role="button">${val}</span>`;
   }
 
   let trOn = false;
@@ -1909,11 +2103,13 @@ const FAV = {
         else if (seg[0] === 'g') s += slot(a, 'p' + seg[1], a.pats[seg[1]], 'pat');
         else {
           const bi = seg[1], w = a.ans[bi][0];
-          s += `<span class="w${d.has('b' + bi) ? ' on' : ''}">${esc(w)}</span>` + slot(a, 'b' + bi, a.ans[bi][1], '');
+          const ins = window.__INS_MAP ? window.__INS_MAP.get(a.id + ':b' + bi) : null;
+          s += `<span class="w${d.has('b' + bi) ? ' on' : ''}"${ins ? ` data-ins="${ins.id}"` : ''}>${esc(w)}</span>` + slot(a, 'b' + bi, a.ans[bi][1], '', ins);
           off += w.length;
         }
       });
       html += `<p class="para">${s}</p>`;
+      if (adminOn) html += `<div class="insbar"><button class="insbtn" data-pi="${pi}" title="在这一段原文里选一个字词，新增一个凿空义项">＋ 在这一段凿空</button></div>`;
       const trKey = a.id + ':' + pi;
       const cust = TRX[trKey];
       if (trOn){
@@ -1935,6 +2131,12 @@ const FAV = {
     $('#reader').innerHTML = html;
     $('#reader').querySelectorAll('.trbtn2').forEach(btn => {
       btn.onclick = e => { e.stopPropagation(); openTrEdit(btn.dataset.tr); };
+    });
+    $('#reader').querySelectorAll('.insbtn').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        if (window.__openInsert) window.__openInsert(cur, +btn.dataset.pi);
+      };
     });
     const trb = $('#trBtn');
     if (trb) trb.onclick = () => {
@@ -1998,6 +2200,8 @@ const FAV = {
 
   function showCard(key){
     const a = ART[cur], isPat = key[0] === 'p', i = +key.slice(1);
+    const ins = (!isPat && window.__INS_MAP) ? window.__INS_MAP.get(a.id + ':b' + i) : null;
+    window.__CARD = { ai: cur, key: key, aid: a.id, insId: ins ? ins.id : '' };
     $('#cardArt').textContent = a.t;
     $('#cardW').textContent = isPat ? '句式' : a.ans[i][0];
     $('#cardM').textContent = isPat ? a.pats[i] : a.ans[i][1];
@@ -2092,9 +2296,14 @@ const FAV = {
     adminOn = on;
     const b = $('#adminBtn');
     if (b){ b.classList.toggle('on', on); b.textContent = on ? '管理·开' : '管理'; }
-    shiRender($('#shiQ').value);
-    try { render(); } catch(e){}
+    const rb = $('#reviewBtn');
+    if (rb) rb.hidden = !on;
+    const dot = $('#revDot');
+    if (dot && !on) dot.hidden = true;
+    if (window.__updatePending) window.__updatePending();
+    shiRender($('#shiQ').value);    try { render(); } catch(e){}
     syncUndo();
+    if (on && window.__toast) window.__toast('管理已开：每段下方可「＋ 在这一段凿空」，右上「审核」处理投稿');
   }
   function openPass(){
     $('#adminTitle').textContent = '管理员';
@@ -2106,10 +2315,14 @@ const FAV = {
     setTimeout(() => { const el = $('#adminPass'); if (el) el.focus(); }, 60);
   }
   function openEdit(ai, key){
-    editTarget = { ai, key };
+    const a0 = ART[ai], isPat0 = key[0] === 'p', idx0 = +key.slice(1);
+    const ins = (!isPat0 && window.__INS_MAP) ? window.__INS_MAP.get(a0.id + ':b' + idx0) : null;
+    editTarget = { ai, key, ins: ins || null };
     const a = ART[ai], isPat = key[0] === 'p', idx = +key.slice(1);
     $('#adminTitle').textContent = '修改义项';
-    $('#adminSub').textContent = a.t + ' · 第 ' + (idx + 1) + ' 处' + (EDITS[a.id + ':' + key] ? ' · 已修订' : '');
+    $('#adminSub').textContent = a.t + ' · 第 ' + (idx + 1) + ' 处'
+      + (EDITS[a.id + ':' + key] ? ' · 已修订' : '')
+      + (ins ? (ins.local ? ' · 本机凿空' : ' · 线上凿空') : '');
     $('#adminPassWrap').hidden = true;
     $('#adminEditWrap').hidden = false;
     const wEl = $('#editW'), mEl = $('#editM'), sw = $('#spanWrap');
@@ -2134,13 +2347,13 @@ const FAV = {
       $('#editSpan').value = curKey;
       sw.hidden = false;
     } else {
-      wEl.disabled = false; wEl.value = a.ans[idx][0]; mEl.value = a.ans[idx][1];
+      wEl.disabled = !!ins; wEl.value = a.ans[idx][0]; mEl.value = a.ans[idx][1];
       sw.hidden = true;
     }
     const ctx = contextOf(a, key);
-    $('#editCtx').innerHTML = ctx ? `原句：${esc(ctx)}` : '';
+    $('#editCtx').innerHTML = (ctx ? `原句：${esc(ctx)}` : '') + (ins ? '<br><span style="color:var(--muted)">凿空新增的义项：词固定在原文中的位置，只能改释义。</span>' : '');
     $('#adminModal').classList.add('on');
-    setTimeout(() => { (isPat ? mEl : wEl).focus(); }, 60);
+    setTimeout(() => { (isPat || ins ? mEl : wEl).focus(); }, 60);
   }
   function loadLog(){ try { return JSON.parse(localStorage.getItem('wenyan.editlog') || '[]'); } catch(e){ return []; } }
   function saveLog(v){ try { localStorage.setItem('wenyan.editlog', JSON.stringify(v)); } catch(e){} }
@@ -2225,13 +2438,50 @@ const FAV = {
     if (sessionStorage.getItem('wenyan.admin') === '1'){ setAdmin(!adminOn); return; }
     openPass();
   };
-  $('#adminOk').onclick = () => {
-    if (($('#adminPass').value || '').trim() === 'wyzk'){
+  $('#adminOk').onclick = async () => {
+    const pw = ($('#adminPass').value || '').trim();
+    if (!pw) return;
+    const showErr = msg => {
+      $('#adminSub').textContent = msg;
+      $('#adminSub').style.color = 'var(--red)';
+    };
+    const wantAdmin = () => {
       try { sessionStorage.setItem('wenyan.admin', '1'); } catch(e){}
       $('#adminModal').classList.remove('on');
       setAdmin(true);
+    };
+    const api = window.__WY_API;
+    if (api){
+      $('#adminSub').textContent = '正在连接审核后台…';
+      $('#adminSub').style.color = 'var(--ink-3)';
+      try {
+        const r = await api.login(pw);
+        if (r.ok && r.body.token){
+          api.setToken(r.body.token, r.body.exp);
+          wantAdmin();
+          return;
+        }
+        if (r.status === 401){
+          showErr('口令不对，再试一次');
+          $('#adminPass').select();
+          return;
+        }
+        showErr((r.body.error && r.body.error.message) || '登录失败，请稍后再试');
+        return;
+      } catch(e){
+        // 审核后台不可达：仍允许本机离线管理，但投稿 / 审核不可用
+        if (pw !== 'wyzk'){
+          showErr('审核后台连不上（网络可能受限）。可稍后重试；离线管理口令为 wyzk。');
+          return;
+        }
+      }
+    }
+    if (pw === 'wyzk'){
+      try { sessionStorage.setItem('wenyan.offline', '1'); } catch(e){}
+      wantAdmin();
+      if (window.__toast) window.__toast('离线管理：改动只在本机；联网后可在「审核」里发布');
     } else {
-      $('#adminSub').textContent = '口令不对，再试一次';
+      showErr('口令不对，再试一次');
       $('#adminPass').select();
     }
   };
@@ -2247,6 +2497,39 @@ const FAV = {
     const m = ($('#editM').value || '').trim();
     if (!m){ $('#adminSub').textContent = '释义不能为空'; return; }
     if (!isPat && !w){ $('#adminSub').textContent = '词不能为空'; return; }
+
+    /* 凿空新增的义项：按稳定 id 处理，不用会随插入顺序变化的 bN */
+    if (editTarget.ins){
+      const ins = editTarget.ins;
+      if (ins.local){
+        const hit = window.__INSERTS_LOCAL.find(x => x.id === ins.id);
+        if (!hit){ $('#adminSub').textContent = '找不到这条本机凿空，可能已被清理'; return; }
+        hit.m = m;
+        try { localStorage.setItem('wenyan.inserts.v1', JSON.stringify(window.__INSERTS_LOCAL)); } catch(e){}
+        location.reload();
+        return;
+      }
+      const api = window.__WY_API;
+      if (!api || !api.hasToken()){
+        $('#adminSub').style.color = 'var(--red)';
+        $('#adminSub').textContent = '这是线上凿空，需要先登录管理员再修订。';
+        return;
+      }
+      $('#adminSub').style.color = 'var(--ink-3)';
+      $('#adminSub').textContent = '正在发布…';
+      api.adminChange({ kind: 'edit', aid: a.id, insert: ins.id, w: ins.w, m, note: '修订线上凿空释义' })
+        .then(r => {
+          if (r.ok){ location.reload(); return; }
+          $('#adminSub').style.color = 'var(--red)';
+          $('#adminSub').textContent = (r.body.error && r.body.error.message) || '发布失败';
+        })
+        .catch(e => {
+          $('#adminSub').style.color = 'var(--red)';
+          $('#adminSub').textContent = '网络失败：' + e.message;
+        });
+      return;
+    }
+
     if (!isPat){
       const ctx = contextOf(a, key), cur = a.ans[idx][0];
       // 只允许“取自原文”：新词须是本句里出现过的字，或是原词的截取
@@ -3070,6 +3353,19 @@ const FAV = {
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 6500);
   }
+
+  /* 供线上协作脚本调用（overlay / 审核 / 凿空） */
+  window.__wenyan = {
+    art: () => ART[cur],
+    artAt: i => ART[i],
+    cur: () => cur,
+    render, shiRender, renderToc,
+    isAdmin: () => adminOn,
+    setAdmin,
+    go, jumpTo,
+    total: a => TOTAL(a),
+    openEdit
+  };
 })();
 </script>
 
@@ -3906,9 +4202,9 @@ const W2V = (() => {
   $('#cusW').addEventListener('input', () => refresh());
   modal.onclick = e => { if (e.target === modal) close(); };
 
-  if ($('#cusSave')) $('#cusSave').onclick = () => {
+  function collect(){
     const w = ($('#cusW').value || '').trim();
-    if (!w){ msg.textContent = '先填实词'; return; }
+    if (!w) return { err: '先填实词' };
     const items = [];
     let bad = '';
     rows.querySelectorAll('.cus-row').forEach(row => {
@@ -3922,15 +4218,43 @@ const W2V = (() => {
       if (!(pos >= 0 && pos < occ.length)) pos = 0;
       items.push({ d, ex, pos: occ[pos] });
     });
-    if (bad){ msg.textContent = bad; return; }
-    if (!items.length){ msg.textContent = '至少填一个义项'; return; }
-    const hit = list.find(c => c.w === w);
-    if (hit) hit.s = (hit.s || []).concat(items);
-    else list.push({ w, s: items });
+    if (bad) return { err: bad };
+    if (!items.length) return { err: '至少填一个义项' };
+    return { w, items };
+  }
+
+  if ($('#cusSave')) $('#cusSave').onclick = () => {
+    const c = collect();
+    if (c.err){ msg.className = 'cus-msg'; msg.textContent = c.err; return; }
+    const hit = list.find(x => x.w === c.w);
+    if (hit) hit.s = (hit.s || []).concat(c.items);
+    else list.push({ w: c.w, s: c.items });
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch(e){}
     msg.className = 'cus-msg ok';
-    msg.textContent = '已保存，正在刷新…';
+    msg.textContent = '已保存到本机，正在刷新…';
     setTimeout(() => location.reload(), 400);
+  };
+
+  if ($('#cusSubmit')) $('#cusSubmit').onclick = async () => {
+    const c = collect();
+    if (c.err){ msg.className = 'cus-msg'; msg.textContent = c.err; return; }
+    if (!window.__WY_API){ msg.textContent = '线上服务未加载'; return; }
+    const author = ($('#cusAuthor').value || '').trim() || '匿名';
+    msg.className = 'cus-msg';
+    msg.textContent = '正在提交…';
+    try {
+      const r = await window.__WY_API.submit({ kind: 'add_entry', w: c.w, s: c.items, author, note: '' });
+      if (r.ok){
+        msg.className = 'cus-msg ok';
+        msg.textContent = '已提交，编号 ' + r.body.id + '。管理员审核通过后上线；驳回则维持现有版本。';
+        if ($('#cusSave')) $('#cusSave').disabled = true;
+        $('#cusSubmit').disabled = true;
+      } else {
+        msg.textContent = (r.body.error && r.body.error.message) || '提交失败';
+      }
+    } catch (e){
+      msg.textContent = '网络失败：' + e.message;
+    }
   };
 })();
 </script>
@@ -4313,6 +4637,704 @@ const W2V = (() => {
   if (ps) ps.onclick = () => { $('#statBody').innerHTML = statHtml(); $('#statModal').classList.add('on'); };
   const sc = $('#statClose');
   if (sc) sc.onclick = () => $('#statModal').classList.remove('on');
+})();
+</script>
+<script>
+/* ================= 线上协作：已审版本 / 投稿 / 审核 ================= */
+(function(){
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const BASES = ['https://wenyan-api.pages.dev', 'https://wenyan-api.garywangzh.workers.dev'];
+  const K_OVERLAY = 'wenyan.overlay.v1';
+  const K_BASE = 'wenyan.api';
+  const K_TOKEN = 'wenyan.token';
+  const K_EXP = 'wenyan.token.exp';
+  const K_NICK = 'wenyan.nick';
+
+  let base = BASES[0];
+  try { const b = localStorage.getItem(K_BASE); if (b && BASES.indexOf(b) >= 0) base = b; } catch(e){}
+  let token = '', exp = 0;
+  try { token = sessionStorage.getItem(K_TOKEN) || ''; exp = +sessionStorage.getItem(K_EXP) || 0; } catch(e){}
+
+  const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  function hasToken(){ return !!token && (!exp || exp > Date.now()); }
+  function setToken(t, e){
+    token = t || ''; exp = e || 0;
+    try { sessionStorage.setItem(K_TOKEN, token); sessionStorage.setItem(K_EXP, String(exp)); } catch(err){}
+  }
+  function clearToken(){
+    token = ''; exp = 0;
+    try { sessionStorage.removeItem(K_TOKEN); sessionStorage.removeItem(K_EXP); } catch(e){}
+  }
+
+  let fallbackBad = false;
+
+  async function apiOnce(b, path, opts, timeout){
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => { try { ctrl.abort(); } catch(e){} }, timeout);
+    try {
+      const res = await fetch(b + path, {
+        method: opts.method || 'GET', headers: opts.headers, body: opts.body,
+        signal: ctrl.signal, cache: 'no-store'
+      });
+      clearTimeout(timer);
+      let data = null;
+      try { data = await res.json(); } catch(e){}
+      if (res.status === 401 && opts.auth) clearToken();
+      return { ok: !!(data && data.ok), status: res.status, body: data || {} };
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  }
+
+  async function api(path, opts, timeout){
+    opts = opts || {};
+    timeout = timeout || 15000;
+    const headers = Object.assign({}, opts.headers || {});
+    let body = opts.body;
+    if (body != null && typeof body !== 'string'){
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(body);
+    }
+    if (opts.auth && hasToken()) headers.Authorization = 'Bearer ' + token;
+    const req = { method: opts.method || 'GET', headers, body, auth: opts.auth };
+    try {
+      const r = await apiOnce(base, path, req, timeout);
+      try { localStorage.setItem(K_BASE, base); } catch(e){}
+      return r;
+    } catch (e) {
+      const other = BASES.find(b => b !== base);
+      if (fallbackBad || !other) throw e;
+      try {
+        const r = await apiOnce(other, path, req, 4500);
+        base = other;
+        try { localStorage.setItem(K_BASE, base); } catch(e2){}
+        return r;
+      } catch (e2) {
+        fallbackBad = true;
+        throw e;
+      }
+    }
+  }
+
+  const apiLogin = pw => api('/api/v1/admin/login', { method: 'POST', body: { password: pw } });
+  const apiSubmit = payload => api('/api/v1/contributions', { method: 'POST', body: payload });
+  const apiQueue = status => api('/api/v1/admin/queue?status=' + encodeURIComponent(status), { auth: true });
+  const apiApprove = (id, force) => api('/api/v1/admin/contributions/' + encodeURIComponent(id) + '/approve', { method: 'POST', body: { force: !!force }, auth: true });
+  const apiReject = (id, reason) => api('/api/v1/admin/contributions/' + encodeURIComponent(id) + '/reject', { method: 'POST', body: { reason }, auth: true });
+  const apiRevisions = () => api('/api/v1/admin/revisions', { auth: true });
+  const apiRollback = rev => api('/api/v1/admin/rollback', { method: 'POST', body: { rev }, auth: true });
+  const apiAdminChange = payload => api('/api/v1/admin/changes', { method: 'POST', body: payload, auth: true });
+
+  function errMsg(r){
+    return (r && r.body && r.body.error && r.body.error.message) || '操作失败，请稍后再试';
+  }
+
+  function toast(msg){
+    try {
+      const t = document.createElement('div');
+      t.className = 'fixnote';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => { try { t.remove(); } catch(e){} }, 5200);
+    } catch(e){}
+  }
+  window.__toast = toast;
+
+  /* ---------------- 线上版本 ---------------- */
+  let pendingN = 0;
+  let overlayApplied = false;
+
+  function updateVer(rev, offline){
+    const t = $('#wyVerTxt');
+    if (t) t.textContent = rev ? ('数据 v' + rev) : '数据 v—';
+    const el = $('#wyVer');
+    if (el) el.classList.toggle('off', !!offline);
+  }
+
+  function setPending(n){
+    pendingN = Math.max(0, Number(n) || 0);
+    const dot = $('#revDot');
+    if (dot){
+      dot.textContent = String(pendingN);
+      dot.hidden = !(pendingN > 0 && window.__wenyan && window.__wenyan.isAdmin());
+    }
+  }
+  window.__updatePending = () => setPending(pendingN);
+
+  function applyOverlay(data, rev, offline){
+    if (!data) return;
+    const drafts = (() => { try { return JSON.parse(localStorage.getItem('wenyan.edits') || '{}'); } catch(e){ return {}; } })();
+    const artOf = id => ART.find(a => a.id === id);
+
+    Object.keys(data.trx || {}).forEach(k => { TRX[k] = data.trx[k]; });
+    Object.keys(data.trans || {}).forEach(k => {
+      TRANS[k] = data.trans[k];
+      const i = k.indexOf(':');
+      if (i < 0) return;
+      const aid = k.slice(0, i), idx = +k.slice(i + 1);
+      if (TR[aid] && Number.isInteger(idx)) TR[aid][idx] = data.trans[k];
+    });
+
+    Object.keys(data.edits || {}).forEach(k => {
+      if (drafts[k]) return;   // 本机未发布的草稿优先
+      const i = k.indexOf(':');
+      if (i < 0) return;
+      const a = artOf(k.slice(0, i));
+      if (!a) return;
+      const key = k.slice(i + 1), e = data.edits[k], idx = +key.slice(1);
+      if (!e) return;
+      if (key[0] === 'b' && a.ans[idx]){
+        if (e.w) a.ans[idx][0] = e.w;
+        if (e.m) a.ans[idx][1] = e.m;
+      } else if (key[0] === 'p' && a.pats[idx] != null && e.m){
+        a.pats[idx] = e.m;
+      }
+    });
+
+    if (Array.isArray(data.inserts) && data.inserts.length){
+      INSERTS_REMOTE.length = 0;
+      data.inserts.forEach(x => INSERTS_REMOTE.push(x));
+      const r = window.__applyInsertList(data.inserts);
+      if (r.bad) console.warn('[wenyan] ' + r.bad + ' 条线上凿空因原文变化未能定位');
+    }
+
+    if (Array.isArray(data.entries) && data.entries.length && window.CUSTOM_LIST){
+      data.entries.forEach(e => {
+        if (!window.CUSTOM_LIST.some(x => x && x._remote && x._id === e.id)){
+          window.CUSTOM_LIST.push({ _remote: true, _id: e.id, w: e.w, s: e.s });
+        }
+      });
+      if (window.rebuildCustom) window.rebuildCustom();
+    }
+
+    try { window.__wenyan.render(); } catch(e){}
+    try { window.__wenyan.shiRender($('#shiQ').value); } catch(e){}
+    try { window.__wenyan.renderToc($('#q').value); } catch(e){}
+    updateVer(rev, offline);
+  }
+
+  /* 发布成功后先把新版写进本机缓存，避免刷新时恰好网络慢，界面仍停在旧版 */
+  async function refreshOverlayCache(){
+    try {
+      const r = await api('/api/v1/overlay?t=' + Date.now(), {}, 8000);
+      if (r.ok && r.body.data){
+        setPending(r.body.pending);
+        try { localStorage.setItem(K_OVERLAY, JSON.stringify({ rev: r.body.rev, data: r.body.data, at: Date.now() })); } catch(e){}
+        updateVer(r.body.rev, false);
+      }
+    } catch(e){}
+  }
+
+  let overlayTries = 0;
+  async function loadOverlay(){
+    if (overlayApplied) return;
+    overlayApplied = true;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(K_OVERLAY) || 'null'); } catch(e){}
+    try {
+      const r = await api('/api/v1/overlay?t=' + Date.now(), {}, 15000);
+      if (r.ok && r.body && r.body.data){
+        applyOverlay(r.body.data, r.body.rev, false);
+        setPending(r.body.pending);
+        try { localStorage.setItem(K_OVERLAY, JSON.stringify({ rev: r.body.rev, data: r.body.data, at: Date.now() })); } catch(e){}
+        return true;
+      }
+      throw new Error(errMsg(r));
+    } catch (e){
+      console.warn('[wenyan] 读取线上版本失败，改用本机缓存', e);
+      if (cached && cached.data){
+        applyOverlay(cached.data, cached.rev, true);
+        toast('离线：显示上次缓存的资料版本');
+      } else {
+        updateVer(0, true);
+        if (overlayTries < 2){
+          overlayTries++;
+          setTimeout(() => { overlayApplied = false; loadOverlay(); }, 15000);
+        }
+      }
+      return false;
+    }
+  }
+
+  /* ---------------- 新增凿空 ---------------- */
+  const mk = { ai: 0, pi: 0, occ: [], sel: 0 };
+
+  function mkArticle(){ return window.__wenyan ? window.__wenyan.artAt(mk.ai) : null; }
+
+  function rangesOf(a, pi){
+    const p = a.ps[pi], out = [];
+    let acc = 0;
+    p.forEach(seg => {
+      if (seg[0] === 'g') return;
+      const t = seg[0] === 't' ? seg[1] : (a.ans[seg[1]] ? a.ans[seg[1]][0] : '');
+      if (seg[0] === 'b') out.push([acc, acc + t.length]);
+      acc += t.length;
+    });
+    return out;
+  }
+
+  function checkOverlap(a, pi, off, w){
+    const end = off + w.length;
+    const r = rangesOf(a, pi);
+    for (let i = 0; i < r.length; i++){
+      if (!(r[i][1] <= off || end <= r[i][0])) return '这个位置已经是一个义项了，换一个词吧。';
+    }
+    const list = INSERTS_LOCAL.concat(INSERTS_REMOTE);
+    for (let i = 0; i < list.length; i++){
+      const x = list[i];
+      if (!x || x.aid !== a.id || x.pi !== pi) continue;
+      if (!(x.off + String(x.w).length <= off || end <= x.off)) return '这个位置已经有凿空了。';
+    }
+    return '';
+  }
+
+  function refreshMk(){
+    const a = mkArticle();
+    if (!a) return;
+    const pi = +$('#mkPi').value;
+    if (Number.isInteger(pi)) mk.pi = pi;
+    const text = paraPlain(a, a.ps[mk.pi]);
+    const w = ($('#mkW').value || '').trim();
+    const occ = [];
+    if (w){
+      let i = text.indexOf(w);
+      while (i >= 0){ occ.push(i); i = text.indexOf(w, i + 1); }
+    }
+    mk.occ = occ;
+    if (mk.sel >= occ.length) mk.sel = 0;
+    let prev = esc(text);
+    if (w && occ.length){
+      const off = occ[mk.sel];
+      prev = esc(text.slice(0, off)) + '<mark>' + esc(w) + '</mark>' + esc(text.slice(off + w.length));
+    }
+    $('#mkPrev').innerHTML = prev || '<span style="color:var(--muted)">（这一段是空的）</span>';
+    $('#mkOcc').innerHTML = occ.map((o, k) => {
+      const ctx = text.slice(Math.max(0, o - 6), o + w.length + 6);
+      return '<button type="button" data-k="' + k + '" class="' + (k === mk.sel ? 'on' : '') + '">第 ' + (k + 1) + ' 处 · ' + esc(ctx) + '</button>';
+    }).join('');
+    $('#mkOcc').querySelectorAll('button').forEach(b => {
+      b.onclick = () => { mk.sel = +b.dataset.k; refreshMk(); };
+    });
+    const msg = $('#mkMsg');
+    msg.className = 'mkmsg';
+    if (!w) msg.textContent = '';
+    else if (!occ.length) msg.textContent = '本段没有「' + w + '」；只能凿原文里连续出现的字。';
+    else msg.textContent = '';
+  }
+
+  function mkData(){
+    const a = mkArticle();
+    if (!a) return { err: '找不到篇目' };
+    const pi = mk.pi;
+    const w = ($('#mkW').value || '').trim();
+    const m = ($('#mkM').value || '').trim();
+    if (!w) return { err: '先填要凿的词' };
+    if (!m) return { err: '填一下释义' };
+    if (!mk.occ.length) return { err: '本段没有「' + w + '」' };
+    const off = mk.occ[mk.sel];
+    const bad = checkOverlap(a, pi, off, w);
+    if (bad) return { err: bad };
+    const text = paraPlain(a, a.ps[pi]);
+    let st = 0, en = text.length;
+    for (let i = off - 1; i >= 0; i--){ if ('。！？；'.indexOf(text[i]) >= 0){ st = i + 1; break; } }
+    for (let i = off + w.length; i < text.length; i++){ if ('。！？；'.indexOf(text[i]) >= 0){ en = i + 1; break; } }
+    return { a, pi, w, m, off, context: text.slice(st, en).trim(), note: ($('#mkNote').value || '').trim() };
+  }
+
+  function openInsert(ai, pi){
+    if (!window.__wenyan || !window.__wenyan.isAdmin()){ toast('请先在「管理」中输入口令'); return; }
+    const a = window.__wenyan.artAt(ai);
+    if (!a || !a.ps || !a.ps.length) return;
+    mk.ai = ai;
+    mk.pi = Math.max(0, Math.min(a.ps.length - 1, pi || 0));
+    mk.sel = 0; mk.occ = [];
+    $('#mkSub').textContent = a.t + ' · ' + a.g;
+    const sel = $('#mkPi');
+    sel.innerHTML = a.ps.map((p, i) => {
+      const txt = paraPlain(a, p);
+      const cut = txt.slice(0, 26);
+      return '<option value="' + i + '">第 ' + (i + 1) + ' 段 · ' + esc(cut) + (txt.length > 26 ? '…' : '') + '</option>';
+    }).join('');
+    sel.value = String(mk.pi);
+    $('#mkW').value = ''; $('#mkM').value = ''; $('#mkNote').value = '';
+    $('#mkMsg').textContent = ''; $('#mkMsg').className = 'mkmsg';
+    try {
+      const s = String(window.getSelection ? window.getSelection() : '').trim();
+      if (s && s.length <= 12 && paraPlain(a, a.ps[mk.pi]).indexOf(s) >= 0) $('#mkW').value = s;
+    } catch(e){}
+    refreshMk();
+    $('#mkModal').classList.add('on');
+    setTimeout(() => { try { $('#mkW').focus(); } catch(e){} }, 80);
+  }
+
+  function saveLocalInsert(d){
+    const id = 'loc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const ins = { id, aid: d.a.id, pi: d.pi, off: d.off, w: d.w, m: d.m, context: d.context, local: true, at: new Date().toISOString() };
+    INSERTS_LOCAL.push(ins);
+    try { localStorage.setItem('wenyan.inserts.v1', JSON.stringify(INSERTS_LOCAL)); } catch(e){}
+    if (!window.__insertBlankInto(d.a, ins)){
+      INSERTS_LOCAL.pop();
+      try { localStorage.setItem('wenyan.inserts.v1', JSON.stringify(INSERTS_LOCAL)); } catch(e){}
+      return false;
+    }
+    return true;
+  }
+
+  /* ---------------- 投稿：修订释义 ---------------- */
+  let contribTarget = null;
+
+  function openContrib(t){
+    contribTarget = t;
+    const a = ART.find(x => x.id === t.aid);
+    $('#contribSub').textContent = (a ? a.t : t.aid) + (t.ins ? ' · 凿空新增的义项' : ' · ' + (t.key || ''));
+    $('#contribCtx').innerHTML = t.ctx ? esc(t.ctx) : '';
+    $('#contribW').value = t.w || '';
+    $('#contribOld').value = t.m || '';
+    $('#contribM').value = t.m || '';
+    $('#contribNote').value = '';
+    try { $('#contribAuthor').value = localStorage.getItem(K_NICK) || ''; } catch(e){}
+    const msg = $('#contribMsg');
+    msg.className = 'mkmsg'; msg.textContent = '';
+    const send = $('#contribSend');
+    send.disabled = false; send.textContent = '提交审核';
+    $('#contribModal').classList.add('on');
+    setTimeout(() => { try { $('#contribM').focus(); } catch(e){} }, 80);
+  }
+
+  /* ---------------- 审核台 ---------------- */
+  const KIND = { edit: '修订义项', add_blank: '新增凿空', add_entry: '新增实词', trans: '修订译文' };
+  let revTab = 'pending';
+
+  function articleOf(aid){ return ART.find(a => a.id === aid); }
+
+  function highlightAt(text, off, w){
+    if (!Number.isInteger(off) || !w) return esc(text);
+    return esc(text.slice(0, off)) + '<mark>' + esc(text.slice(off, off + w.length)) + '</mark>' + esc(text.slice(off + w.length));
+  }
+
+  function itemContext(item){
+    const a = articleOf(item.aid);
+    const p = item.payload || {};
+    if (!a) return '';
+    if (item.kind === 'add_blank'){
+      if (!Number.isInteger(p.pi) || !a.ps[p.pi]) return '';
+      return highlightAt(paraPlain(a, a.ps[p.pi]), p.off, p.w);
+    }
+    if (item.kind === 'edit'){
+      if (item.target && item.target.indexOf('ins:') === 0){
+        const ins = window.__INS_BY_ID.get(item.target.slice(4));
+        return ins && ins.context ? esc(ins.context) : '';
+      }
+      const ctx = contextOf(a, item.target);
+      return ctx ? esc(ctx) : '';
+    }
+    if (item.kind === 'add_entry') return p.s && p.s[0] ? esc(p.s[0].ex) : '';
+    return '';
+  }
+
+  function itemDiff(item){
+    const p = item.payload || {};
+    if (item.kind === 'edit'){
+      const before = p.old && p.old.m ? '<s>' + esc(p.old.m) + '</s> → ' : '';
+      return '「' + esc(p.w || '') + '」' + before + '<em>' + esc(p.m || '') + '</em>';
+    }
+    if (item.kind === 'add_blank') return '新增凿空「' + esc(p.w || '') + '」→ <em>' + esc(p.m || '') + '</em>';
+    if (item.kind === 'add_entry'){
+      const list = (p.s || []).map(x => esc(x.ex) + ' — ' + esc(x.d)).join('<br>');
+      return '新增实词「' + esc(p.w || '') + '」<br>' + list;
+    }
+    if (item.kind === 'trans') return esc(String(p.text || '').slice(0, 300));
+    return '';
+  }
+
+  function renderReviewItem(item){
+    const kind = KIND[item.kind] || item.kind;
+    const a = articleOf(item.aid);
+    const title = a ? a.t : item.aid;
+    const ctx = itemContext(item);
+    const diff = itemDiff(item);
+    const when = String(item.created_at || '').slice(0, 16).replace('T', ' ');
+    const acts = item.status === 'pending'
+      ? '<div class="acts"><button class="ok" data-ok="' + esc(item.id) + '">通过并发布</button><button class="no" data-no="' + esc(item.id) + '">驳回</button></div>'
+      : '';
+    const st = item.status === 'approved'
+      ? ' · 已发布 v' + item.applied_rev
+      : (item.status === 'rejected' ? ' · 已驳回' : '');
+    const reason = item.reject_reason ? '<div class="note">驳回理由：' + esc(item.reject_reason) + '</div>' : '';
+    return '<div class="revitem">'
+      + '<div class="rh"><span class="kind">' + esc(kind) + '</span><b>' + esc(title) + '</b>'
+      + '<span>#' + esc(item.id) + '</span><span>' + esc(item.author || '匿名') + '</span>'
+      + '<span style="margin-left:auto">' + esc(when) + st + '</span></div>'
+      + (ctx ? '<div class="ctx">' + ctx + '</div>' : '')
+      + '<div class="diff">' + diff + '</div>'
+      + (item.note ? '<div class="note">说明：' + esc(item.note) + '</div>' : '')
+      + reason + acts + '</div>';
+  }
+
+  function showRevLogin(){
+    $('#revLogin').hidden = false;
+    $('#revTabs').style.display = 'none';
+    $('#revList').innerHTML = '';
+    $('#revMsg').textContent = '';
+    setTimeout(() => { try { $('#revPass').focus(); } catch(e){} }, 60);
+  }
+
+  async function doRevLogin(){
+    const pw = ($('#revPass').value || '').trim();
+    if (!pw) return;
+    $('#revMsg').textContent = '登录中…';
+    try {
+      const r = await apiLogin(pw);
+      if (!r.ok){ $('#revMsg').textContent = errMsg(r); return; }
+      setToken(r.body.token, r.body.exp);
+      try { sessionStorage.setItem('wenyan.admin', '1'); } catch(e){}
+      if (window.__wenyan) window.__wenyan.setAdmin(true);
+      $('#revPass').value = '';
+      $('#revLogin').hidden = true;
+      $('#revTabs').style.display = '';
+      $('#revMsg').textContent = '';
+      loadReview('pending');
+    } catch (e){
+      $('#revMsg').textContent = '网络失败：' + e.message;
+    }
+  }
+
+  async function loadReview(tab){
+    revTab = tab;
+    document.querySelectorAll('#revTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    const list = $('#revList');
+    list.innerHTML = '<div class="tinyhint">读取中…</div>';
+    $('#revMsg').textContent = '';
+    try {
+      if (tab === 'versions'){
+        const r = await apiRevisions();
+        if (r.status === 401){ showRevLogin(); return; }
+        if (!r.ok){ list.innerHTML = '<div class="tinyhint">' + esc(errMsg(r)) + '</div>'; return; }
+        list.innerHTML = (r.body.items || []).map(v =>
+          '<div class="revitem"><div class="rh"><b>v' + v.rev + '</b><span class="kind">' + (v.rev === r.body.current ? '当前' : '历史') + '</span>'
+          + '<span>' + esc(v.summary || '') + '</span><span style="margin-left:auto">' + esc(String(v.created_at || '').slice(0, 16).replace('T', ' ')) + '</span></div>'
+          + (v.rev === r.body.current ? '' : '<div class="acts"><button class="no" data-rb="' + v.rev + '">回滚到这一版</button></div>')
+          + '</div>'
+        ).join('') || '<div class="tinyhint">还没有版本记录</div>';
+        list.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => rollback(+b.dataset.rb));
+        return;
+      }
+      const r = await apiQueue(tab);
+      if (r.status === 401){ showRevLogin(); return; }
+      if (!r.ok){ list.innerHTML = '<div class="tinyhint">' + esc(errMsg(r)) + '</div>'; return; }
+      const items = r.body.items || [];
+      list.innerHTML = items.map(renderReviewItem).join('') || '<div class="tinyhint">' + (tab === 'pending' ? '暂时没有待审投稿' : '没有记录') + '</div>';
+      list.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => approve(b.dataset.ok, false));
+      list.querySelectorAll('[data-no]').forEach(b => b.onclick = () => reject(b.dataset.no));
+      if (tab === 'pending'){ setPending(items.length); $('#revPendingN').textContent = String(items.length); }
+    } catch (e){
+      list.innerHTML = '<div class="tinyhint">连不上审核后台：' + esc(e.message) + '</div>';
+    }
+  }
+
+  function openReview(){
+    $('#reviewModal').classList.add('on');
+    $('#revMsg').textContent = '';
+    if (!hasToken()){ showRevLogin(); return; }
+    $('#revLogin').hidden = true;
+    $('#revTabs').style.display = '';
+    loadReview(revTab || 'pending');
+  }
+
+  async function approve(id, force){
+    $('#revMsg').textContent = '发布中…';
+    try {
+      const r = await apiApprove(id, force);
+      if (!r.ok){
+        if (r.status === 409 && !force){
+          if (window.confirm('这条和线上版本冲突（可能刚被改过）。仍然强制覆盖？')){ approve(id, true); return; }
+        }
+        $('#revMsg').textContent = errMsg(r);
+        return;
+      }
+      setPending(Math.max(0, pendingN - 1));
+      await refreshOverlayCache();
+      try { sessionStorage.setItem('wenyan.review.reopen', '1'); } catch(e){}
+      toast('已通过，发布为 v' + r.body.rev + '；页面即将刷新');
+      setTimeout(() => location.reload(), 900);
+    } catch (e){
+      $('#revMsg').textContent = '网络失败：' + e.message;
+    }
+  }
+
+  async function reject(id){
+    const reason = window.prompt('驳回理由（会归档，可留空）', '');
+    if (reason === null) return;
+    $('#revMsg').textContent = '处理中…';
+    try {
+      const r = await apiReject(id, reason);
+      if (!r.ok){ $('#revMsg').textContent = errMsg(r); return; }
+      toast('已驳回；线上版本不变');
+      loadReview(revTab === 'rejected' ? 'rejected' : 'pending');
+    } catch (e){
+      $('#revMsg').textContent = '网络失败：' + e.message;
+    }
+  }
+
+  async function rollback(rev){
+    if (!window.confirm('把线上版本回滚到 v' + rev + '？会生成一条新的版本记录，旧记录不会删除。')) return;
+    $('#revMsg').textContent = '回滚中…';
+    try {
+      const r = await apiRollback(rev);
+      if (!r.ok){ $('#revMsg').textContent = errMsg(r); return; }
+      try { sessionStorage.setItem('wenyan.review.reopen', '1'); } catch(e){}
+      await refreshOverlayCache();
+      toast('已回滚，线上版本 v' + r.body.rev);
+      setTimeout(() => location.reload(), 800);
+    } catch (e){
+      $('#revMsg').textContent = '网络失败：' + e.message;
+    }
+  }
+
+  /* ---------------- 绑定 ---------------- */
+  const mkPi = $('#mkPi'); if (mkPi) mkPi.onchange = refreshMk;
+  const mkW = $('#mkW'); if (mkW) mkW.oninput = refreshMk;
+
+  if ($('#mkLocal')) $('#mkLocal').onclick = () => {
+    const d = mkData();
+    if (d.err){ $('#mkMsg').textContent = d.err; return; }
+    if (!saveLocalInsert(d)){ $('#mkMsg').textContent = '插入失败：原文里这个位置已经变了'; return; }
+    $('#mkModal').classList.remove('on');
+    try {
+      window.__wenyan.render();
+      window.__wenyan.shiRender($('#shiQ').value);
+      window.__wenyan.renderToc($('#q').value);
+    } catch(e){}
+    toast('已在本机凿空「' + d.w + '」；联网后可在「审核」里发布');
+  };
+
+  if ($('#mkPublish')) $('#mkPublish').onclick = async () => {
+    const d = mkData();
+    if (d.err){ $('#mkMsg').textContent = d.err; return; }
+    if (!hasToken()){ $('#mkMsg').textContent = '请先在「管理」里登录管理员，再发布到线上'; return; }
+    const btn = $('#mkPublish');
+    btn.disabled = true; btn.textContent = '发布中…';
+    $('#mkMsg').textContent = '';
+    try {
+      const r = await apiAdminChange({
+        kind: 'add_blank', aid: d.a.id, pi: d.pi, off: d.off,
+        w: d.w, m: d.m, note: d.note, context: d.context, author: '管理员'
+      });
+      if (!r.ok){
+        $('#mkMsg').textContent = errMsg(r);
+        btn.disabled = false; btn.textContent = '发布到线上';
+        return;
+      }
+      for (let i = INSERTS_LOCAL.length - 1; i >= 0; i--){
+        const x = INSERTS_LOCAL[i];
+        if (x.aid === d.a.id && x.pi === d.pi && x.off === d.off && x.w === d.w) INSERTS_LOCAL.splice(i, 1);
+      }
+      try { localStorage.setItem('wenyan.inserts.v1', JSON.stringify(INSERTS_LOCAL)); } catch(e){}
+      await refreshOverlayCache();
+      toast('已发布 v' + r.body.rev + '，页面即将刷新');
+      setTimeout(() => location.reload(), 700);
+    } catch (e){
+      $('#mkMsg').textContent = '网络失败：' + e.message;
+      btn.disabled = false; btn.textContent = '发布到线上';
+    }
+  };
+
+  if ($('#contribSend')) $('#contribSend').onclick = async () => {
+    if (!contribTarget) return;
+    const t = contribTarget;
+    const m = ($('#contribM').value || '').trim();
+    const msg = $('#contribMsg');
+    msg.className = 'mkmsg';
+    if (!m){ msg.textContent = '释义不能为空'; return; }
+    if (m === t.m){ msg.textContent = '和现在线上的释义一样，不用提交'; return; }
+    const note = ($('#contribNote').value || '').trim();
+    const author = ($('#contribAuthor').value || '').trim() || '匿名';
+    try { localStorage.setItem(K_NICK, author === '匿名' ? '' : author); } catch(e){}
+    const payload = {
+      kind: 'edit', aid: t.aid, w: t.w, m,
+      old: { w: t.w, m: t.m }, note, author, context: t.ctx || ''
+    };
+    if (t.ins) payload.insert = t.ins;
+    else payload.key = t.key;
+    const btn = $('#contribSend');
+    btn.disabled = true; btn.textContent = '提交中…';
+    try {
+      const r = await apiSubmit(payload);
+      if (r.ok){
+        msg.className = 'mkmsg ok';
+        msg.textContent = '已提交，编号 ' + r.body.id + '。管理员审核通过后才会更新线上版本。';
+        btn.textContent = '已提交';
+      } else {
+        msg.textContent = errMsg(r);
+        btn.disabled = false; btn.textContent = '提交审核';
+      }
+    } catch (e){
+      msg.textContent = '网络失败：' + e.message;
+      btn.disabled = false; btn.textContent = '提交审核';
+    }
+  };
+
+  if ($('#cardFix')) $('#cardFix').onclick = () => {
+    const c = window.__CARD;
+    if (!c) return;
+    const a = articleOf(c.aid);
+    if (!a) return;
+    const isPat = c.key[0] === 'p';
+    const idx = +c.key.slice(1);
+    const w = isPat ? '句式' : (a.ans[idx] ? a.ans[idx][0] : '');
+    const m = isPat ? (a.pats[idx] || '') : (a.ans[idx] ? a.ans[idx][1] : '');
+    openContrib({ aid: c.aid, key: c.key, w, m, ins: c.insId || '', ctx: contextOf(a, c.key) || '' });
+  };
+
+  const rb = $('#reviewBtn'); if (rb) rb.onclick = openReview;
+  const revLoginBtn = $('#revLoginBtn'); if (revLoginBtn) revLoginBtn.onclick = doRevLogin;
+  const revPass = $('#revPass');
+  if (revPass) revPass.addEventListener('keydown', e => { if (e.key === 'Enter') doRevLogin(); });
+  const revRefresh = $('#revRefresh');
+  if (revRefresh) revRefresh.onclick = () => { if (hasToken()) loadReview(revTab); else showRevLogin(); };
+  document.querySelectorAll('#revTabs button').forEach(b => {
+    b.onclick = () => { if (!hasToken()){ showRevLogin(); return; } loadReview(b.dataset.t); };
+  });
+
+  function closeModal(id){ const m = $('#' + id); if (m) m.classList.remove('on'); }
+  ['mkClose', 'mkCancel'].forEach(id => { const b = $('#' + id); if (b) b.onclick = () => closeModal('mkModal'); });
+  ['contribClose', 'contribClose2'].forEach(id => { const b = $('#' + id); if (b) b.onclick = () => closeModal('contribModal'); });
+  ['revClose', 'revClose2'].forEach(id => { const b = $('#' + id); if (b) b.onclick = () => closeModal('reviewModal'); });
+  ['mkModal', 'contribModal', 'reviewModal'].forEach(id => {
+    const m = $('#' + id);
+    if (m) m.onclick = e => { if (e.target === m) m.classList.remove('on'); };
+  });
+
+  const wv = $('#wyVer');
+  if (wv) wv.onclick = () => location.reload();
+
+  window.__openInsert = openInsert;
+  window.__openContrib = openContrib;
+  window.__loadOverlay = loadOverlay;
+  window.__WY_API = {
+    login: apiLogin,
+    hasToken, setToken, clearToken,
+    submit: apiSubmit,
+    adminChange: apiAdminChange,
+    queue: apiQueue,
+    approve: apiApprove,
+    reject: apiReject,
+    revisions: apiRevisions,
+    rollback: apiRollback,
+    base: () => base,
+    setBase: b => { if (BASES.indexOf(b) >= 0){ base = b; try { localStorage.setItem(K_BASE, b); } catch(e){} } }
+  };
+
+  setPending(0);
+  loadOverlay();
+  try {
+    if (sessionStorage.getItem('wenyan.review.reopen') === '1'){
+      sessionStorage.removeItem('wenyan.review.reopen');
+      setTimeout(() => { if (window.__wenyan && window.__wenyan.isAdmin()) openReview(); }, 900);
+    }
+  } catch(e){}
 })();
 </script>
 </body>

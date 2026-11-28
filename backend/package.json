@@ -1,0 +1,14 @@
+{
+  "name": "wenyan-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "文言凿空 · 众包修订与审核后端（Cloudflare Worker + D1）",
+  "scripts": {
+    "test": "node test.mjs",
+    "deploy": "node deploy.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

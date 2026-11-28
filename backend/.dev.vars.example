@@ -1,0 +1,6 @@
+# 复制成 .dev.vars 后填写；.dev.vars 已被 .gitignore 忽略
+CLOUDFLARE_API_TOKEN=
+CLOUDFLARE_ACCOUNT_ID=
+ADMIN_PASSWORD=
+SESSION_SECRET=
+IP_SALT=
