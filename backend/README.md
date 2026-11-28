@@ -109,8 +109,8 @@ node test.mjs
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/api/v1/admin/login` | `{password}` → `{token, exp}`，12 小时 |
-| GET | `/api/v1/admin/queue?status=pending` | 待审 / 已驳回列表 |
+| POST | `/api/v1/admin/login` | `{password}` → `{token, exp}`，7 天有效 |
+| GET | `/api/v1/admin/queue?status=pending` | 待审 / 已通过 / 已驳回 / 全部；默认 200 条，`limit`≤500、`offset` 分页 |
 | POST | `/api/v1/admin/contributions/:id/approve` | 通过并发布；`{force:true}` 强制覆盖 |
 | POST | `/api/v1/admin/contributions/:id/reject` | `{reason}` 驳回，线上不变 |
 | POST | `/api/v1/admin/changes` | 管理员直接发布（凿空也走这里） |
@@ -141,5 +141,5 @@ node test.mjs
   定位失败；前台会跳过并 `console.warn`，管理员可在「审核 → 版本」里回滚或重新凿。
 - 匿名投稿只做了 IP 限流（8 次/分、80 次/日）、蜜罐字段和长度校验，没有验证码；
   如被刷可在 Cloudflare 加 Turnstile。
-- 审核 token 是无状态 HMAC，有效期 12 小时；改 `SESSION_SECRET` 会让所有已登录
-  管理员掉线。
+- 审核 token 是无状态 HMAC，有效期 7 天；改 `SESSION_SECRET` 会让所有已登录
+  管理员掉线。投稿记录永久保存，不会因为时间被清理。

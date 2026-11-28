@@ -19,7 +19,7 @@
 const VERSION = '1.0.0';
 const API = '/api/v1';
 const MAX_BODY = 24 * 1024;
-const SESSION_TTL = 12 * 60 * 60 * 1000;
+const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;   // 管理员登录 7 天有效
 
 const KINDS = new Set(['edit', 'add_blank', 'add_entry', 'trans']);
 const EMPTY = Object.freeze({ edits: {}, inserts: [], trans: {}, trx: {}, entries: [] });
@@ -590,16 +590,17 @@ async function handleQueue(env, url) {
   if (!['pending', 'approved', 'rejected', 'all'].includes(status)) {
     throw new ApiError(400, 'invalid', '状态不合法');
   }
-  const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 60)));
+  const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') || 200)));
+  const offset = Math.min(100000, Math.max(0, Number(url.searchParams.get('offset') || 0)));
   const sql = status === 'all'
-    ? 'SELECT * FROM contributions ORDER BY created_at DESC LIMIT ?'
-    : 'SELECT * FROM contributions WHERE status = ? ORDER BY created_at DESC LIMIT ?';
+    ? 'SELECT * FROM contributions ORDER BY created_at DESC LIMIT ? OFFSET ?'
+    : 'SELECT * FROM contributions WHERE status = ? ORDER BY created_at DESC LIMIT ? OFFSET ?';
   const stmt = status === 'all'
-    ? env.DB.prepare(sql).bind(limit)
-    : env.DB.prepare(sql).bind(status, limit);
+    ? env.DB.prepare(sql).bind(limit, offset)
+    : env.DB.prepare(sql).bind(status, limit, offset);
   const res = await stmt.all();
   const items = (res.results || []).map(r => publicContribution(r, true));
-  return ok({ items, status });
+  return ok({ items, status, limit, offset });
 }
 
 async function handleApprove(env, id, body) {
