@@ -5668,8 +5668,7 @@ window.__ensureW2V = ensureW2V;
       body: '正文里每个「？」都是一处注义。先自己想一想，再点开对照；点开一处后，底部会出现「上一空 / 下一空」，可以逐处过。',
       async setup(){ closeModals(); closeSide(); closeCard(); scrollTop(); setMode('zi'); await wait(300); },
       target(){ return document.querySelector('#reader .para .bl') || document.querySelector('#reader .para'); },
-      path(){ return [document.querySelector('#reader .bl')]; },
-      pathHint: '点这里：正文里的「？」'
+      path(){ return [document.querySelector('#reader .bl')]; }
     },
     {
       title: '教材外遇到的实词，自己加',
@@ -5684,7 +5683,7 @@ window.__ensureW2V = ensureW2V;
         if (visible(c)) arr.push(c);
         return arr;
       },
-      pathHint: innerWidth <= 900 ? '先点 1 篇目，再点 2 自建词条' : '点这里：自建词条'
+      pathHint: innerWidth <= 900 ? '先点 1 篇目，再点 2 自建词条' : ''
     },
     {
       title: '同一个词，在别的语境里是什么意思',
@@ -5703,24 +5702,21 @@ window.__ensureW2V = ensureW2V;
         await wait(320);
       },
       target(){ return document.querySelector('#alt'); },
-      path(){ return [document.querySelector('#cardW')]; },
-      pathHint: '点这里：卡片上的词'
+      path(){ return [document.querySelector('#cardW')]; }
     },
     {
       title: '给义项标收藏档位',
       body: '点开答案后，卡片里的三条竖线就是收藏档位：1–3 档，档位越高，随机自测里出现得越勤。',
       async setup(){ const a = $('#alt'); if (a) a.classList.remove('on'); await wait(150); },
       target(){ return document.querySelector('#fav'); },
-      path(){ return [document.querySelector('#fav')]; },
-      pathHint: '点这里：卡片里的三条竖线'
+      path(){ return [document.querySelector('#fav')]; }
     },
     {
       title: '发现错误，随手报错',
       body: '释义有误或者想改得更准，点「报错 / 修订」提交；管理员审核通过前，线上仍用现在的版本。',
       async setup(){ await wait(100); },
       target(){ return document.querySelector('#cardFix'); },
-      path(){ return [document.querySelector('#cardFix')]; },
-      pathHint: '点这里：「报错 / 修订」'
+      path(){ return [document.querySelector('#cardFix')]; }
     },
     {
       title: '随机自测',
@@ -5742,6 +5738,29 @@ window.__ensureW2V = ensureW2V;
       body: '「真卷」收录 17–24 上海高考文言文一，可切换原题 / 挖空两种模式，也能导出打印。',
       async setup(){ setMode('ex'); await wait(450); },
       target(){ return document.querySelector('.ex-modes') || document.querySelector('#exam'); }
+    },
+    {
+      title: '导出为 PDF',
+      body: '点右上「导出」（手机在 ⋯ 菜单里），选好篇目和版式，再点「生成并打印」；浏览器打印窗口里把目标改成「另存为 PDF」，保存即可。',
+      async setup(){
+        closeModals(); closeSide(); closeCard();
+        const b = $('#expBtn'); if (b) b.click();
+        await wait(500);
+      },
+      target(){ return document.querySelector('#expGo') || document.querySelector('#expModal .box'); },
+      path(){
+        const arr = [];
+        if (innerWidth <= 900){
+          const m = $('#moreBtn');
+          if (visible(m)) arr.push(m);
+        }
+        const e = $('#expBtn');
+        if (visible(e)) arr.push(e);
+        const g = document.querySelector('#expGo');
+        if (visible(g)) arr.push(g);
+        return arr;
+      },
+      pathHint: innerWidth <= 900 ? '先点 ⋯ → 导出，再点生成并打印' : '先点 1 导出，再点 2 生成并打印'
     }
   ];
 
@@ -5841,8 +5860,9 @@ window.__ensureW2V = ensureW2V;
       }
     });
     if (pathHint){
-      pathHint.hidden = false;
-      pathHint.textContent = hintText || (pts.length > 1 ? '金色轨迹：按 1 → ' + pts.length + ' 的顺序点' : '金色圆圈：点这里');
+      const txt = hintText || (pts.length > 1 ? '金色轨迹：按 1 → ' + pts.length + ' 的顺序点' : '');
+      pathHint.textContent = txt;
+      pathHint.hidden = !txt;
     }
     if (reduceMotion){
       const last = pts[pts.length - 1];
