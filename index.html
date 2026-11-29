@@ -5741,9 +5741,7 @@ window.__ensureW2V = ensureW2V;
       title: '真卷：上海高考原题',
       body: '「真卷」收录 17–24 上海高考文言文一，可切换原题 / 挖空两种模式，也能导出打印。',
       async setup(){ setMode('ex'); await wait(450); },
-      target(){ return document.querySelector('.ex-modes') || document.querySelector('#exam'); },
-      path(){ return [document.querySelector('[data-m="ex"]')]; },
-      pathHint: '点这里：真卷'
+      target(){ return document.querySelector('.ex-modes') || document.querySelector('#exam'); }
     }
   ];
 
