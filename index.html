@@ -1272,6 +1272,24 @@ html,body{overscroll-behavior:none}
 .tour-actions button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .tour-actions button.primary:hover{background:var(--red);border-color:var(--red)}
 .tour-actions button:disabled{opacity:.35;cursor:not-allowed}
+/* 导览点击路径 */
+#tourPath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+#tourCard{z-index:3}
+.tour-path-line{fill:none;stroke:rgba(201,168,106,.95);stroke-width:2;stroke-dasharray:7 7;stroke-linecap:round;animation:tourDash 1.1s linear infinite}
+.tour-step-ring{fill:none;stroke:rgba(201,168,106,.85);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:tourRing 1.6s ease-out infinite}
+.tour-tap-badge circle{fill:#b08a4f}
+.tour-tap-badge text{font-family:var(--ui);font-size:10px;font-weight:600;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.tour-ripple{fill:none;stroke:#c0392b;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:tourTap .7s ease-out forwards}
+#tourFingerInner{transform-box:fill-box;transform-origin:center}
+#tourFingerInner.tap{animation:tourFingerTap .26s ease}
+.tour-path-hint{font-size:11px;line-height:1.6;color:#9a7b46;letter-spacing:.04em;margin:-4px 0 12px}
+@keyframes tourDash{to{stroke-dashoffset:-14}}
+@keyframes tourRing{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.12);opacity:.35}}
+@keyframes tourTap{from{transform:scale(.25);opacity:.95}to{transform:scale(2.1);opacity:0}}
+@keyframes tourFingerTap{0%,100%{transform:scale(1)}45%{transform:scale(.82)}}
+@media (prefers-reduced-motion:reduce){
+  .tour-path-line,.tour-step-ring,.tour-ripple,#tourFingerInner.tap{animation:none!important}
+}
 /* 真卷 / 抽查模式：只留当前视图，防止阅读器与试卷同时占高度 */
 .app.mode-ex #scroll,
 .app.mode-ex #card,
@@ -5578,6 +5596,17 @@ window.__ensureW2V = ensureW2V;
 <div id="tour" aria-hidden="true">
   <div id="tourBlock"></div>
   <div id="tourSpot"></div>
+  <svg id="tourPath" aria-hidden="true">
+    <g id="tourPathLine"></g>
+    <g id="tourPathRings"></g>
+    <g id="tourFinger" opacity="0">
+      <g id="tourFingerInner">
+        <circle r="16" fill="rgba(25,20,12,.16)"></circle>
+        <circle r="11" fill="#fff" stroke="#c9a86a" stroke-width="2"></circle>
+        <circle r="4" fill="#c0392b"></circle>
+      </g>
+    </g>
+  </svg>
   <div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
     <div class="tour-top">
       <span class="tour-step" id="tourStep"></span>
@@ -5585,6 +5614,7 @@ window.__ensureW2V = ensureW2V;
     </div>
     <h4 id="tourTitle"></h4>
     <p id="tourBody"></p>
+    <div class="tour-path-hint" id="tourPathHint" hidden></div>
     <div class="tour-actions">
       <button id="tourPrev">上一步</button>
       <button id="tourNext" class="primary">下一步</button>
@@ -5601,9 +5631,12 @@ window.__ensureW2V = ensureW2V;
   const spot = $('#tourSpot'), card = $('#tourCard');
   const titleEl = $('#tourTitle'), bodyEl = $('#tourBody'), stepEl = $('#tourStep');
   const prevBtn = $('#tourPrev'), nextBtn = $('#tourNext'), skipBtn = $('#tourSkip');
+  const pathLine = $('#tourPathLine'), pathRings = $('#tourPathRings');
+  const finger = $('#tourFinger'), fingerInner = $('#tourFingerInner'), pathHint = $('#tourPathHint');
   const DONE = 'wenyan.tour.v1';
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let idx = 0, running = false, prevMode = 'zi';
+  const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } })();
+  let idx = 0, running = false, prevMode = 'zi', pathGen = 0;
 
   function setMode(m){
     const b = document.querySelector('.modes button[data-m="' + m + '"]');
@@ -5634,13 +5667,24 @@ window.__ensureW2V = ensureW2V;
       title: '先看正文：逐处挖空',
       body: '正文里每个「？」都是一处注义。先自己想一想，再点开对照；点开一处后，底部会出现「上一空 / 下一空」，可以逐处过。',
       async setup(){ closeModals(); closeSide(); closeCard(); scrollTop(); setMode('zi'); await wait(300); },
-      target(){ return document.querySelector('#reader .para .bl') || document.querySelector('#reader .para'); }
+      target(){ return document.querySelector('#reader .para .bl') || document.querySelector('#reader .para'); },
+      path(){ return [document.querySelector('#reader .bl')]; },
+      pathHint: '点这里：正文里的「？」'
     },
     {
       title: '教材外遇到的实词，自己加',
       body: '点「＋ 自建词条」：填实词、义项和例句，先存到本机；也可以点「提交审核」交给管理员，通过后大家都能看到。',
       async setup(){ closeCard(); openSide(); await wait(400); },
-      target(){ return document.querySelector('#cusOpen'); }
+      target(){ return document.querySelector('#cusOpen'); },
+      path(){
+        const arr = [];
+        const m = $('#menuBtn');
+        if (innerWidth <= 900 && visible(m)) arr.push(m);
+        const c = $('#cusOpen');
+        if (visible(c)) arr.push(c);
+        return arr;
+      },
+      pathHint: innerWidth <= 900 ? '先点 1 篇目，再点 2 自建词条' : '点这里：自建词条'
     },
     {
       title: '同一个词，在别的语境里是什么意思',
@@ -5658,31 +5702,48 @@ window.__ensureW2V = ensureW2V;
         const cw = $('#cardW'); if (cw) cw.click();
         await wait(320);
       },
-      target(){ return document.querySelector('#alt'); }
+      target(){ return document.querySelector('#alt'); },
+      path(){ return [document.querySelector('#cardW')]; },
+      pathHint: '点这里：卡片上的词'
     },
     {
       title: '给义项标收藏档位',
       body: '点开答案后，卡片里的三条竖线就是收藏档位：1–3 档，档位越高，随机自测里出现得越勤。',
       async setup(){ const a = $('#alt'); if (a) a.classList.remove('on'); await wait(150); },
-      target(){ return document.querySelector('#fav'); }
+      target(){ return document.querySelector('#fav'); },
+      path(){ return [document.querySelector('#fav')]; },
+      pathHint: '点这里：卡片里的三条竖线'
     },
     {
       title: '发现错误，随手报错',
       body: '释义有误或者想改得更准，点「报错 / 修订」提交；管理员审核通过前，线上仍用现在的版本。',
       async setup(){ await wait(100); },
-      target(){ return document.querySelector('#cardFix'); }
+      target(){ return document.querySelector('#cardFix'); },
+      path(){ return [document.querySelector('#cardFix')]; },
+      pathHint: '点这里：「报错 / 修订」'
     },
     {
       title: '随机自测',
       body: '「全局抽查 → 随机自测」从全书随机抽词句，先写答案再批改，答完自动换题；收藏档位会影响抽中频率。',
       async setup(){ closeCard(); setMode('chou'); await wait(400); },
-      target(){ return document.querySelector('.tab[data-v="quiz"]') || document.querySelector('.tab'); }
+      target(){ return document.querySelector('.tab[data-v="quiz"]') || document.querySelector('.tab'); },
+      path(){
+        const arr = [];
+        const m = document.querySelector('[data-m="chou"]');
+        if (visible(m)) arr.push(m);
+        const t = document.querySelector('.tab[data-v="quiz"]');
+        if (visible(t)) arr.push(t);
+        return arr;
+      },
+      pathHint: '先点 1 全局抽查，再点 2 随机自测'
     },
     {
       title: '真卷：上海高考原题',
       body: '「真卷」收录 17–24 上海高考文言文一，可切换原题 / 挖空两种模式，也能导出打印。',
       async setup(){ setMode('ex'); await wait(450); },
-      target(){ return document.querySelector('.ex-modes') || document.querySelector('#exam'); }
+      target(){ return document.querySelector('.ex-modes') || document.querySelector('#exam'); },
+      path(){ return [document.querySelector('[data-m="ex"]')]; },
+      pathHint: '点这里：真卷'
     }
   ];
 
@@ -5692,6 +5753,106 @@ window.__ensureW2V = ensureW2V;
     if (r.width < 2 || r.height < 2) return false;
     const cs = getComputedStyle(el);
     return cs.visibility !== 'hidden' && cs.display !== 'none';
+  }
+
+  function clearPath(){
+    pathGen++;
+    try { pathLine.innerHTML = ''; pathRings.innerHTML = ''; } catch(e){}
+    if (finger){ finger.setAttribute('opacity', '0'); finger.setAttribute('transform', 'translate(-100,-100)'); }
+    if (fingerInner) fingerInner.classList.remove('tap');
+    if (pathHint){ pathHint.hidden = true; pathHint.textContent = ''; }
+  }
+
+  function svgEl(name, attrs){
+    const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+
+  function tapAt(p, gen){
+    if (gen !== pathGen) return;
+    const c = svgEl('circle', { cx: p.x, cy: p.y, r: 6, class: 'tour-ripple' });
+    pathRings.appendChild(c);
+    setTimeout(() => { try { c.remove(); } catch(e){} }, 800);
+    if (fingerInner){
+      fingerInner.classList.remove('tap');
+      void fingerInner.getBoundingClientRect();
+      fingerInner.classList.add('tap');
+    }
+  }
+
+  function moveFinger(from, to, ms, gen){
+    return new Promise(resolve => {
+      const t0 = performance.now();
+      function step(t){
+        if (gen !== pathGen) return resolve();
+        const k = Math.min(1, (t - t0) / ms);
+        const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        finger.setAttribute('transform', 'translate(' +
+          (from.x + (to.x - from.x) * e).toFixed(1) + ',' +
+          (from.y + (to.y - from.y) * e).toFixed(1) + ')');
+        if (k < 1) requestAnimationFrame(step); else resolve();
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  async function animateFinger(pts, gen){
+    const first = pts[0];
+    let cur = { x: first.x, y: Math.max(32, first.y - (pts.length > 1 ? 36 : 48)) };
+    finger.setAttribute('opacity', '1');
+    finger.setAttribute('transform', 'translate(' + cur.x + ',' + cur.y + ')');
+    await wait(180);
+    for (const p of pts){
+      if (gen !== pathGen) return;
+      await moveFinger(cur, p, pts.length > 1 ? 520 : 420, gen);
+      if (gen !== pathGen) return;
+      tapAt(p, gen);
+      cur = { x: p.x, y: p.y };
+      await wait(380);
+    }
+    await wait(900);
+    if (gen !== pathGen) return;
+    finger.setAttribute('opacity', '0');
+  }
+
+  function drawPath(els, gen, hintText){
+    const pts = [];
+    (els || []).forEach(el => {
+      if (!visible(el)) return;
+      const r = el.getBoundingClientRect();
+      const p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      if (!pts.some(q => Math.abs(q.x - p.x) < 10 && Math.abs(q.y - p.y) < 10)) pts.push(p);
+    });
+    if (!pts.length || gen !== pathGen) return;
+    if (pts.length > 1){
+      const d = pts.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+      pathLine.appendChild(svgEl('path', { d, class: 'tour-path-line' }));
+    }
+    pts.forEach((p, i) => {
+      pathRings.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 22, class: 'tour-step-ring' }));
+      if (pts.length > 1){
+        const bx = Math.min(Math.max(14, p.x - 18), innerWidth - 14);
+        const by = Math.min(Math.max(14, p.y - 22), innerHeight - 14);
+        const g = svgEl('g', { class: 'tour-tap-badge', transform: 'translate(' + bx + ',' + by + ')' });
+        g.appendChild(svgEl('circle', { r: 9 }));
+        const t = svgEl('text', { x: 0, y: 0.5 });
+        t.textContent = String(i + 1);
+        g.appendChild(t);
+        pathRings.appendChild(g);
+      }
+    });
+    if (pathHint){
+      pathHint.hidden = false;
+      pathHint.textContent = hintText || (pts.length > 1 ? '金色轨迹：按 1 → ' + pts.length + ' 的顺序点' : '金色圆圈：点这里');
+    }
+    if (reduceMotion){
+      const last = pts[pts.length - 1];
+      finger.setAttribute('transform', 'translate(' + last.x + ',' + last.y + ')');
+      finger.setAttribute('opacity', '1');
+      return;
+    }
+    animateFinger(pts, gen);
   }
 
   function place(el){
@@ -5728,6 +5889,7 @@ window.__ensureW2V = ensureW2V;
     nextBtn.textContent = idx === steps.length - 1 ? '完成' : '下一步';
     spot.style.opacity = '0';
     card.style.opacity = '0';
+    clearPath();
     try { await s.setup(); } catch(e){}
     await wait(260);
     let el = null;
@@ -5744,6 +5906,10 @@ window.__ensureW2V = ensureW2V;
     card.style.opacity = '1';
     prevBtn.disabled = idx === 0;
     nextBtn.disabled = false;
+    try {
+      const pel = (typeof s.path === 'function') ? (s.path() || []) : [];
+      drawPath(pel, pathGen, s.pathHint);
+    } catch(e){}
     setTimeout(() => { try { nextBtn.focus({ preventScroll: true }); } catch(e){} }, 40);
   }
 
@@ -5755,6 +5921,7 @@ window.__ensureW2V = ensureW2V;
     tour.setAttribute('aria-hidden', 'true');
     spot.style.opacity = '0';
     card.style.opacity = '0';
+    clearPath();
     closeCard();
     closeSide();
     closeModals();
