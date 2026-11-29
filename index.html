@@ -1245,6 +1245,37 @@ html,body{overscroll-behavior:none}
   /* 题花原本右溢 34px，窄屏上会撑出 23px 的横向可拖范围 */
   .art-head .motif{right:0;width:210px;top:-34px}
 }
+
+/* ===== 首次使用导览 ===== */
+#tour{position:fixed;inset:0;z-index:300;display:none}
+#tour.on{display:block}
+#tourBlock{position:absolute;inset:0;background:transparent;z-index:0}
+#tourSpot{position:absolute;border-radius:14px;
+  box-shadow:0 0 0 9999px rgba(22,19,15,.62),0 0 0 2px rgba(201,168,106,.9) inset;
+  pointer-events:none;z-index:1;opacity:0;transition:all .25s var(--ease),opacity .2s}
+#tourCard{position:absolute;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 32px));
+  background:var(--paper);border:1px solid var(--line-2);border-radius:16px;
+  box-shadow:0 26px 70px -26px rgba(30,20,5,.65);padding:18px 20px 16px;z-index:2;
+  max-height:calc(100vh - 150px);overflow-y:auto;opacity:0;transition:opacity .2s}
+#tourCard h4{font-family:var(--serif);font-size:20px;font-weight:500;letter-spacing:.05em;margin:0 0 8px;color:var(--ink)}
+#tourCard p{font-size:13.5px;line-height:1.85;color:var(--ink-2);margin:0 0 15px}
+.tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.tour-step{font-size:11px;letter-spacing:.14em;color:var(--muted)}
+.tour-skip{font-size:11.5px;color:var(--muted);border-bottom:1px dashed var(--line-2);padding:2px 0}
+.tour-skip:hover{color:var(--red);border-color:var(--red)}
+.tour-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.tour-actions button{font-size:12.5px;border:1px solid var(--line-2);border-radius:100px;padding:8px 18px;color:var(--ink-2);transition:.2s}
+.tour-actions button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tour-actions button.primary:hover{background:var(--red);border-color:var(--red)}
+.tour-actions button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:900px){
+  #tourCard{left:12px;right:12px;width:auto;transform:none;padding:15px 16px 14px;border-radius:14px;
+    max-height:46vh;box-shadow:0 20px 50px -24px rgba(30,20,5,.65)}
+  #tourCard h4{font-size:18px}
+  #tourCard p{font-size:13px;line-height:1.8;margin-bottom:12px}
+  .tour-actions button{padding:10px 17px;font-size:13px;min-height:42px}
+  .tour-skip{min-height:30px}
+}
 </style>
 </head>
 <body>
@@ -1341,6 +1372,7 @@ html,body{overscroll-behavior:none}
         <button class="tbtn" id="undoBtn" title="撤销上一次修改" hidden>撤销</button>
         <button class="tbtn" id="expBtn" title="选择篇目导出 / 打印">导出</button>
         <button class="tbtn" id="cover3">封面</button>
+        <button class="tbtn" id="tourBtn" title="重新查看功能导览">导览</button>
       </div>
       <button class="tbtn morebtn" id="moreBtn" aria-label="更多">⋯</button>
     </div>
@@ -5516,6 +5548,237 @@ window.__ensureW2V = ensureW2V;
       setTimeout(() => { if (window.__wenyan && window.__wenyan.isAdmin()) openReview(); }, 900);
     }
   } catch(e){}
+})();
+</script>
+<div id="tour" aria-hidden="true">
+  <div id="tourBlock"></div>
+  <div id="tourSpot"></div>
+  <div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="tour-top">
+      <span class="tour-step" id="tourStep"></span>
+      <button class="tour-skip" id="tourSkip">跳过导览</button>
+    </div>
+    <h4 id="tourTitle"></h4>
+    <p id="tourBody"></p>
+    <div class="tour-actions">
+      <button id="tourPrev">上一步</button>
+      <button id="tourNext" class="primary">下一步</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= 首次使用导览（可跳过） ================= */
+(function(){
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const tour = $('#tour');
+  if (!tour) return;
+  const spot = $('#tourSpot'), card = $('#tourCard');
+  const titleEl = $('#tourTitle'), bodyEl = $('#tourBody'), stepEl = $('#tourStep');
+  const prevBtn = $('#tourPrev'), nextBtn = $('#tourNext'), skipBtn = $('#tourSkip');
+  const DONE = 'wenyan.tour.v1';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let idx = 0, running = false, prevMode = 'zi';
+
+  function setMode(m){
+    const b = document.querySelector('.modes button[data-m="' + m + '"]');
+    if (b) b.click();
+  }
+  function closeCard(){
+    const c = $('#card'); if (c) c.classList.remove('on');
+    const a = $('#alt'); if (a) a.classList.remove('on');
+  }
+  function closeModals(){ document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); }
+  function closeSide(){
+    const s = $('#side');
+    if (s && s.classList.contains('open')){
+      const m = $('#mask');
+      if (m) m.click();
+      else s.classList.remove('open');
+    }
+  }
+  function openSide(){
+    if (innerWidth > 900) return;
+    const s = $('#side');
+    if (s && !s.classList.contains('open')){ const b = $('#menuBtn'); if (b) b.click(); }
+  }
+  function scrollTop(){ const s = $('#scroll'); if (s) s.scrollTop = 0; }
+
+  const steps = [
+    {
+      title: '先看正文：逐处挖空',
+      body: '正文里每个「？」都是一处注义。先自己想一想，再点开对照；点开一处后，底部会出现「上一空 / 下一空」，可以逐处过。',
+      async setup(){ closeModals(); closeSide(); closeCard(); scrollTop(); setMode('zi'); await wait(300); },
+      target(){ return document.querySelector('#reader .para .bl') || document.querySelector('#reader .para'); }
+    },
+    {
+      title: '教材外遇到的实词，自己加',
+      body: '点「＋ 自建词条」：填实词、义项和例句，先存到本机；也可以点「提交审核」交给管理员，通过后大家都能看到。',
+      async setup(){ closeCard(); openSide(); await wait(400); },
+      target(){ return document.querySelector('#cusOpen'); }
+    },
+    {
+      title: '同一个词，在别的语境里是什么意思',
+      body: '点开一处注义后，再点上面的词（比如「期」），会列出它在全书其它句子里的意思，帮助分清一词多义。',
+      async setup(){
+        closeSide(); setMode('zi'); closeCard(); scrollTop();
+        await wait(300);
+        const bl = document.querySelector('#reader .bl');
+        if (bl){
+          bl.click();
+          await wait(180);
+          if (!bl.classList.contains('on')){ bl.click(); await wait(220); }
+        }
+        const a = $('#alt'); if (a) a.classList.remove('on');
+        const cw = $('#cardW'); if (cw) cw.click();
+        await wait(320);
+      },
+      target(){ return document.querySelector('#alt'); }
+    },
+    {
+      title: '给义项标收藏档位',
+      body: '点开答案后，卡片里的三条竖线就是收藏档位：1–3 档，档位越高，随机自测里出现得越勤。',
+      async setup(){ const a = $('#alt'); if (a) a.classList.remove('on'); await wait(150); },
+      target(){ return document.querySelector('#fav'); }
+    },
+    {
+      title: '发现错误，随手报错',
+      body: '释义有误或者想改得更准，点「报错 / 修订」提交；管理员审核通过前，线上仍用现在的版本。',
+      async setup(){ await wait(100); },
+      target(){ return document.querySelector('#cardFix'); }
+    },
+    {
+      title: '随机自测',
+      body: '「全局抽查 → 随机自测」从全书随机抽词句，先写答案再批改，答完自动换题；收藏档位会影响抽中频率。',
+      async setup(){ closeCard(); setMode('chou'); await wait(400); },
+      target(){ return document.querySelector('.tab[data-v="quiz"]') || document.querySelector('.tab'); }
+    },
+    {
+      title: '真卷：上海高考原题',
+      body: '「真卷」收录 17–24 上海高考文言文一，可切换原题 / 挖空两种模式，也能导出打印。',
+      async setup(){ setMode('ex'); await wait(450); },
+      target(){ return document.querySelector('.ex-modes') || document.querySelector('#exam'); }
+    }
+  ];
+
+  function visible(el){
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const cs = getComputedStyle(el);
+    return cs.visibility !== 'hidden' && cs.display !== 'none';
+  }
+
+  function place(el){
+    const vw = innerWidth, vh = innerHeight;
+    const r = el.getBoundingClientRect();
+    const pad = 8;
+    const left = Math.max(4, r.left - pad);
+    const top = Math.max(4, r.top - pad);
+    const w = Math.min(vw - left - 4, Math.max(24, r.width + pad * 2));
+    const h = Math.min(vh - top - 4, Math.max(24, r.height + pad * 2));
+    spot.style.left = left + 'px';
+    spot.style.top = top + 'px';
+    spot.style.width = w + 'px';
+    spot.style.height = h + 'px';
+    const mid = r.top + r.height / 2;
+    const putTop = mid > vh * 0.54;
+    const mobile = vw <= 900;
+    if (putTop){
+      card.style.top = (mobile ? 66 : 84) + 'px';
+      card.style.bottom = 'auto';
+    } else {
+      card.style.top = 'auto';
+      card.style.bottom = (mobile ? 14 : 34) + 'px';
+    }
+  }
+
+  async function show(){
+    const s = steps[idx];
+    stepEl.textContent = (idx + 1) + ' / ' + steps.length;
+    titleEl.textContent = s.title;
+    bodyEl.textContent = s.body;
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    nextBtn.textContent = idx === steps.length - 1 ? '完成' : '下一步';
+    spot.style.opacity = '0';
+    card.style.opacity = '0';
+    try { await s.setup(); } catch(e){}
+    await wait(260);
+    let el = null;
+    try { el = s.target(); } catch(e){}
+    if (!visible(el)) el = document.querySelector('#reader') || document.querySelector('#exam') || document.body;
+    try {
+      if (el && el.closest && el.closest('#scroll')){
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        await wait(260);
+      }
+    } catch(e){}
+    place(el);
+    spot.style.opacity = '1';
+    card.style.opacity = '1';
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = false;
+    setTimeout(() => { try { nextBtn.focus({ preventScroll: true }); } catch(e){} }, 40);
+  }
+
+  function finish(){
+    if (!running) return;
+    running = false;
+    try { localStorage.setItem(DONE, '1'); } catch(e){}
+    tour.classList.remove('on');
+    tour.setAttribute('aria-hidden', 'true');
+    spot.style.opacity = '0';
+    card.style.opacity = '0';
+    closeCard();
+    closeSide();
+    closeModals();
+    setMode(prevMode || 'zi');
+  }
+
+  async function start(){
+    if (running) return;
+    running = true;
+    const on = document.querySelector('.modes button.on');
+    prevMode = (on && on.dataset && on.dataset.m) || 'zi';
+    closeModals();
+    closeSide();
+    closeCard();
+    idx = 0;
+    tour.classList.add('on');
+    tour.setAttribute('aria-hidden', 'false');
+    await show();
+  }
+
+  nextBtn.onclick = () => {
+    if (!running) return;
+    if (idx >= steps.length - 1) finish();
+    else { idx++; show(); }
+  };
+  prevBtn.onclick = () => { if (!running || idx === 0) return; idx--; show(); };
+  skipBtn.onclick = finish;
+  document.addEventListener('keydown', e => {
+    if (!running) return;
+    if (e.key === 'Escape') finish();
+  });
+
+  const tourBtn = $('#tourBtn');
+  if (tourBtn) tourBtn.addEventListener('click', () => start());
+
+  let seen = false, done = false;
+  try { seen = localStorage.getItem('wenyan.seen') === '1'; } catch(e){}
+  try { done = localStorage.getItem(DONE) === '1'; } catch(e){}
+  if (!seen && !done){
+    const enter = $('#enter');
+    if (enter) enter.addEventListener('click', () => {
+      setTimeout(() => {
+        if (running) return;
+        let d = false;
+        try { d = localStorage.getItem(DONE) === '1'; } catch(e){}
+        if (!d) start();
+      }, 1000);
+    }, { once: true });
+  }
 })();
 </script>
 </body>
