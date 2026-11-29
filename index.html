@@ -1268,6 +1268,13 @@ html,body{overscroll-behavior:none}
 .tour-actions button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .tour-actions button.primary:hover{background:var(--red);border-color:var(--red)}
 .tour-actions button:disabled{opacity:.35;cursor:not-allowed}
+/* 真卷 / 抽查模式：只留当前视图，防止阅读器与试卷同时占高度 */
+.app.mode-ex #scroll,
+.app.mode-ex #card,
+.app.mode-ex .dock{display:none !important}
+.app.mode-ex #exam{display:flex}
+.app.chou #scroll,
+.app.mode-shi #scroll{display:none !important}
 @media(max-width:900px){
   #tourCard{left:12px;right:12px;width:auto;transform:none;padding:15px 16px 14px;border-radius:14px;
     max-height:46vh;box-shadow:0 20px 50px -24px rgba(30,20,5,.65)}
@@ -2095,6 +2102,7 @@ const FAV = {
 
   /* ---------- 侧栏 ---------- */
   function renderToc(filter){
+    if (window.__mode === 'ex' && window.__exToc){ window.__exToc(); return; }
     const q = (filter || '').trim();
     let html = '', lastG = '';
     ART.forEach((a, i) => {
@@ -4137,6 +4145,7 @@ window.__ensureW2V = ensureW2V;
   };
 
   function setMode(m){
+    window.__mode = m;
     const isChou = m === 'chou', isShi = m === 'shi', isEx = m === 'ex';
     app.classList.toggle('chou', isChou);
     app.classList.toggle('mode-shi', isShi);
@@ -4149,7 +4158,10 @@ window.__ensureW2V = ensureW2V;
     if (ex) ex.hidden = !isEx;
     const sr = document.getElementById('sres'); if (sr) sr.hidden = true;
     document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-    if (isChou || isShi) $('#card').classList.remove('on');
+    if (isChou || isShi || isEx){
+      const cardEl = $('#card'); if (cardEl) cardEl.classList.remove('on');
+      const altEl = $('#alt'); if (altEl) altEl.classList.remove('on');
+    }
     if (isShi && window.__shiRender) window.__shiRender(document.getElementById('shiQ').value);
     if (isEx){
       const cur0 = window.__curArt ? window.__curArt() : null;
@@ -4658,6 +4670,13 @@ window.__ensureW2V = ensureW2V;
 
   window.__exRender = render;
   render();
+  // 刷新时如果上次停在「真卷」，此时考试脚本才加载完：补上考试目录与当前试卷
+  if (window.__mode === 'ex'){
+    try { if (window.__exToc) window.__exToc(); } catch(e){}
+    const cur0 = window.__curArt ? window.__curArt() : null;
+    if (cur0 && cur0.__exam != null && window.__exSelect) window.__exSelect(cur0.__exam);
+    else render();
+  }
 })();
 </script>
 <script>
