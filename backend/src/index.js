@@ -818,6 +818,7 @@ async function handleRollback(env, body) {
 
 async function handleAdminChange(request, env) {
   const body = await readJson(request);
+  const amend = body.amend !== false;   // 管理员的小改动默认并入当前版本，不涨版本号
   const c = normalizeSubmission(body);
   const cur = await currentState(env);
   const payload = clone(cur.payload);
@@ -832,24 +833,38 @@ async function handleAdminChange(request, env) {
     created_at: nowIso()
   }, { force: true });
   const now = nowIso();
-  const rev = cur.rev + 1;
   const id = cid;
-  try {
-    await env.DB.batch([
+  let rev = cur.rev;
+  let finalSummary = summary;
+  const contributionInsert = env.DB.prepare(
+    `INSERT INTO contributions
+     (id, kind, aid, target, payload, base_rev, old_value, note, author, status, created_at, reviewed_at, reviewed_by, applied_rev, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, '管理员', 'approved', ?, ?, 'admin', ?, NULL)`
+  );
+  const stmts = [];
+  if (amend) {
+    finalSummary = ((cur.summary ? cur.summary + '；' : '') + summary).slice(0, 300);
+    stmts.push(
+      env.DB.prepare('UPDATE revisions SET payload = ?, summary = ?, updated_at = ? WHERE rev = ?')
+        .bind(JSON.stringify(payload), finalSummary, now, cur.rev),
+      contributionInsert.bind(id, c.kind, c.aid, c.target, JSON.stringify(c.payload), cur.rev, c.note, now, now, cur.rev)
+    );
+  } else {
+    rev = cur.rev + 1;
+    stmts.push(
       env.DB.prepare(
-        'INSERT INTO revisions (rev, parent, payload, summary, author, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-      ).bind(rev, cur.rev, JSON.stringify(payload), summary, '管理员', now),
+        'INSERT INTO revisions (rev, parent, payload, summary, author, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      ).bind(rev, cur.rev, JSON.stringify(payload), summary, '管理员', now, now),
       env.DB.prepare("UPDATE settings SET v = ? WHERE k = 'current_rev'").bind(String(rev)),
-      env.DB.prepare(
-        `INSERT INTO contributions
-         (id, kind, aid, target, payload, base_rev, old_value, note, author, status, created_at, reviewed_at, reviewed_by, applied_rev, ip_hash)
-         VALUES (?, ?, ?, ?, ?, ?, NULL, ?, '管理员', 'approved', ?, ?, 'admin', ?, NULL)`
-      ).bind(id, c.kind, c.aid, c.target, JSON.stringify(c.payload), cur.rev, c.note, now, now, rev)
-    ]);
+      contributionInsert.bind(id, c.kind, c.aid, c.target, JSON.stringify(c.payload), cur.rev, c.note, now, now, rev)
+    );
+  }
+  try {
+    await env.DB.batch(stmts);
   } catch (e) {
     throw new ApiError(409, 'concurrent', '恰好有人在同时发布，请刷新后重试');
   }
-  return ok({ id, rev, summary });
+  return ok({ id, rev, amended: amend, summary: finalSummary });
 }
 
 async function handleAdminStats(env) {

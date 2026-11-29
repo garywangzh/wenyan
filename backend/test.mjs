@@ -262,6 +262,19 @@ console.log('— 批量通过 / 并入当前版 / 改版本号 —');
   ok(next.status === 200 && next.body.rev === 2, 'v1 之后的下一版是 v2', next.body);
 }
 
+console.log('— 管理员直接发布默认并入当前版 —');
+{
+  const o0 = await call('/api/v1/overlay');
+  const rev0 = o0.body.rev;
+  const ch = await post('/api/v1/admin/changes', { kind: 'edit', aid: 'a4', key: 'b4', w: '壬', m: '默认并入' }, auth(token));
+  ok(ch.status === 200 && ch.body.amended === true && ch.body.rev === rev0, '默认并入当前版，不涨版本号', ch.body);
+  const o1 = await call('/api/v1/overlay');
+  ok(o1.body.rev === rev0 && o1.body.data.edits['a4:b4'] && o1.body.data.edits['a4:b4'].m === '默认并入', '内容已写进当前版', o1.body.data.edits['a4:b4']);
+
+  const ch2 = await post('/api/v1/admin/changes', { kind: 'edit', aid: 'a4', key: 'b5', w: '壬', m: '显式新版本', amend: false }, auth(token));
+  ok(ch2.status === 200 && ch2.body.amended === false && ch2.body.rev === rev0 + 1, 'amend:false 才新建版本', ch2.body);
+}
+
 console.log('— CORS —');
 {
   const r = await call('/api/v1/overlay', { method: 'OPTIONS' });
