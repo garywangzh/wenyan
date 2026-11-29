@@ -112,10 +112,12 @@ node test.mjs
 | POST | `/api/v1/admin/login` | `{password}` → `{token, exp}`，7 天有效 |
 | GET | `/api/v1/admin/queue?status=pending` | 待审 / 已通过 / 已驳回 / 全部；默认 200 条，`limit`≤500、`offset` 分页 |
 | POST | `/api/v1/admin/contributions/:id/approve` | 通过并发布；`{force:true}` 强制覆盖 |
+| POST | `/api/v1/admin/contributions/approve-batch` | 批量通过：`{ids:[...]}` 或 `{all:true}`；`amend:true` 并入当前版（版本号不变），默认只新增一个版本 |
 | POST | `/api/v1/admin/contributions/:id/reject` | `{reason}` 驳回，线上不变 |
 | POST | `/api/v1/admin/changes` | 管理员直接发布（凿空也走这里） |
-| GET | `/api/v1/admin/revisions` | 版本列表 |
+| GET | `/api/v1/admin/revisions` | 版本列表（含 `updated_at`） |
 | POST | `/api/v1/admin/rollback` | `{rev}` 回滚：复制旧版成新版，旧记录不删 |
+| POST | `/api/v1/admin/renumber` | `{rev, force, clearHistory}` 手动改当前版本号；`clearHistory` 清空其他历史 |
 
 ### 投稿类型
 
@@ -131,8 +133,13 @@ node test.mjs
 - 投稿写入 `contributions`，状态 `pending`；不改 `current_rev`。
 - 通过：在一个 D1 batch 里插入 `revisions(rev=current+1)` → 更新
   `settings.current_rev` → 标记投稿 `approved/applied_rev`。batch 失败则整体回滚。
+- 批量通过：多条投稿合并成一个 payload，只新增一条 revision（不是每条一版）。
+- 并入当前版（`amend:true`）：直接更新 `revisions` 当前行的 payload/summary/updated_at，
+  版本号不变；前台通过 `?t=` + `no-store` 立即读到新内容。
 - 驳回：只改投稿状态，保留理由；线上不变。
 - 回滚：读取目标版本的 payload，复制成新版本；历史版本永远保留。
+- 改版本号（`renumber`）：把当前版本改成管理员指定的号；`clearHistory` 会删除其他历史，
+  适合把测试版本清掉、从 v1 重新开始。
 - 前台读不到线上版本时：用本机缓存的上一版；再不行用 `index.html` 内置数据。
 
 ## 已知限制

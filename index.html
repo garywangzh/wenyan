@@ -1213,6 +1213,19 @@ body.app-on::after{opacity:1}
 .revtabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
 .revtabs button{font-size:11.5px;border:1px solid var(--line-2);border-radius:100px;padding:4px 12px;color:var(--ink-3)}
 .revtabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.revbatch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;
+  border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.45)}
+.revbatch label{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-3);cursor:pointer}
+.revbatch input[type=checkbox]{width:14px;height:14px;accent-color:var(--red)}
+.revbatch button{font-size:11.5px;border:1px solid var(--line-2);border-radius:100px;padding:4px 12px;color:var(--ink-3)}
+.revbatch button:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.revbatch button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.revbatch button.primary:hover{background:var(--red);border-color:var(--red)}
+.revbatch button:disabled{opacity:.4;cursor:not-allowed}
+.revnum{width:80px;border:1px solid var(--line-2);border-radius:8px;padding:4px 8px;
+  font:inherit;font-size:12px;color:var(--ink);background:rgba(255,255,255,.75);outline:none}
+.revnum:focus{border-color:var(--gold);background:#fff}
+.revpick{width:15px;height:15px;accent-color:var(--red);margin-right:2px;vertical-align:-2px;flex:0 0 auto}
 .mkprev{font-family:var(--serif);font-size:15px;line-height:2;color:var(--ink-2);background:rgba(255,255,255,.45);
   border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 10px;max-height:150px;overflow:auto}
 .mkprev mark{background:rgba(168,52,42,.16);color:var(--ink);padding:0 2px;border-radius:2px}
@@ -1589,6 +1602,20 @@ html,body{overscroll-behavior:none}
       <button data-t="rejected">已驳回</button>
       <button data-t="all">全部</button>
       <button data-t="versions">版本记录</button>
+    </div>
+    <div class="revbatch" id="revBatchBar" hidden>
+      <label title="勾选后不增加版本号，直接更新当前版"><input type="checkbox" id="revAmend" checked> 并入当前版本（不增加版本号）</label>
+      <label><input type="checkbox" id="revPickAll"> 全选</label>
+      <span style="flex:1"></span>
+      <span class="tinyhint" id="revSelCount"></span>
+      <button id="revApproveSel" disabled>通过选中</button>
+      <button id="revApproveAll" class="primary">全部通过</button>
+    </div>
+    <div class="revbatch" id="revRenumberBar" hidden>
+      <span class="tinyhint">当前版本号改为</span>
+      <input class="revnum" id="revNum" type="number" min="1" max="999999">
+      <button id="revRenumber">改号</button>
+      <span class="tinyhint">会清空其他历史版本，只保留当前内容</span>
     </div>
     <div id="revList"></div>
     <div class="revmsg" id="revMsg"></div>
@@ -4792,6 +4819,8 @@ window.__ensureW2V = ensureW2V;
   const apiSubmit = payload => api('/api/v1/contributions', { method: 'POST', body: payload });
   const apiQueue = status => api('/api/v1/admin/queue?status=' + encodeURIComponent(status), { auth: true });
   const apiApprove = (id, force) => api('/api/v1/admin/contributions/' + encodeURIComponent(id) + '/approve', { method: 'POST', body: { force: !!force }, auth: true });
+  const apiApproveBatch = body => api('/api/v1/admin/contributions/approve-batch', { method: 'POST', body: body, auth: true });
+  const apiRenumber = (rev, force, clearHistory) => api('/api/v1/admin/renumber', { method: 'POST', body: { rev, force: !!force, clearHistory: !!clearHistory }, auth: true });
   const apiReject = (id, reason) => api('/api/v1/admin/contributions/' + encodeURIComponent(id) + '/reject', { method: 'POST', body: { reason }, auth: true });
   const apiRevisions = () => api('/api/v1/admin/revisions', { auth: true });
   const apiRollback = rev => api('/api/v1/admin/rollback', { method: 'POST', body: { rev }, auth: true });
@@ -5128,15 +5157,18 @@ window.__ensureW2V = ensureW2V;
     const ctx = itemContext(item);
     const diff = itemDiff(item);
     const when = String(item.created_at || '').slice(0, 16).replace('T', ' ');
+    const pick = item.status === 'pending'
+      ? '<input type="checkbox" class="revpick" data-id="' + esc(item.id) + '" aria-label="选择这条">'
+      : '';
     const acts = item.status === 'pending'
-      ? '<div class="acts"><button class="ok" data-ok="' + esc(item.id) + '">通过并发布</button><button class="no" data-no="' + esc(item.id) + '">驳回</button></div>'
+      ? '<div class="acts"><button class="ok" data-ok="' + esc(item.id) + '">通过</button><button class="no" data-no="' + esc(item.id) + '">驳回</button></div>'
       : '';
     const st = item.status === 'approved'
       ? ' · 已发布 v' + item.applied_rev
       : (item.status === 'rejected' ? ' · 已驳回' : '');
     const reason = item.reject_reason ? '<div class="note">驳回理由：' + esc(item.reject_reason) + '</div>' : '';
     return '<div class="revitem">'
-      + '<div class="rh"><span class="kind">' + esc(kind) + '</span><b>' + esc(title) + '</b>'
+      + '<div class="rh">' + pick + '<span class="kind">' + esc(kind) + '</span><b>' + esc(title) + '</b>'
       + '<span>#' + esc(item.id) + '</span><span>' + esc(item.author || '匿名') + '</span>'
       + '<span style="margin-left:auto">' + esc(when) + st + '</span></div>'
       + (ctx ? '<div class="ctx">' + ctx + '</div>' : '')
@@ -5146,6 +5178,8 @@ window.__ensureW2V = ensureW2V;
   }
 
   function showRevLogin(){
+    const batchBar = $('#revBatchBar'); if (batchBar) batchBar.hidden = true;
+    const numBar = $('#revRenumberBar'); if (numBar) numBar.hidden = true;
     $('#revLogin').hidden = false;
     $('#revTabs').style.display = 'none';
     $('#revList').innerHTML = '';
@@ -5173,9 +5207,22 @@ window.__ensureW2V = ensureW2V;
     }
   }
 
+  function updateRevSel(){
+    const picks = [...document.querySelectorAll('#revList .revpick')];
+    const n = picks.filter(p => p.checked).length;
+    const btn = $('#revApproveSel');
+    if (btn) btn.disabled = n === 0;
+    const cnt = $('#revSelCount');
+    if (cnt) cnt.textContent = picks.length ? ('已选 ' + n + ' / ' + picks.length) : '';
+  }
+
   async function loadReview(tab){
     revTab = tab;
     document.querySelectorAll('#revTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    const batchBar = $('#revBatchBar'), numBar = $('#revRenumberBar');
+    if (batchBar) batchBar.hidden = tab !== 'pending';
+    if (numBar) numBar.hidden = tab !== 'versions';
+    if (tab === 'pending'){ const pa = $('#revPickAll'); if (pa) pa.checked = false; }
     const list = $('#revList');
     list.innerHTML = '<div class="tinyhint">读取中…</div>';
     $('#revMsg').textContent = '';
@@ -5184,9 +5231,10 @@ window.__ensureW2V = ensureW2V;
         const r = await apiRevisions();
         if (r.status === 401){ showRevLogin(); return; }
         if (!r.ok){ list.innerHTML = '<div class="tinyhint">' + esc(errMsg(r)) + '</div>'; return; }
+        const num = $('#revNum'); if (num) num.value = String(r.body.current);
         list.innerHTML = (r.body.items || []).map(v =>
           '<div class="revitem"><div class="rh"><b>v' + v.rev + '</b><span class="kind">' + (v.rev === r.body.current ? '当前' : '历史') + '</span>'
-          + '<span>' + esc(v.summary || '') + '</span><span style="margin-left:auto">' + esc(String(v.created_at || '').slice(0, 16).replace('T', ' ')) + '</span></div>'
+          + '<span>' + esc(v.summary || '') + '</span><span style="margin-left:auto">' + esc(String(v.updated_at || v.created_at || '').slice(0, 16).replace('T', ' ')) + '</span></div>'
           + (v.rev === r.body.current ? '' : '<div class="acts"><button class="no" data-rb="' + v.rev + '">回滚到这一版</button></div>')
           + '</div>'
         ).join('') || '<div class="tinyhint">还没有版本记录</div>';
@@ -5200,7 +5248,12 @@ window.__ensureW2V = ensureW2V;
       list.innerHTML = items.map(renderReviewItem).join('') || '<div class="tinyhint">' + (tab === 'pending' ? '暂时没有待审投稿' : '没有记录') + '</div>';
       list.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => approve(b.dataset.ok, false));
       list.querySelectorAll('[data-no]').forEach(b => b.onclick = () => reject(b.dataset.no));
-      if (tab === 'pending'){ setPending(items.length); $('#revPendingN').textContent = String(items.length); }
+      if (tab === 'pending'){
+        list.querySelectorAll('.revpick').forEach(p => { p.onchange = updateRevSel; });
+        updateRevSel();
+        setPending(items.length);
+        $('#revPendingN').textContent = String(items.length);
+      }
     } catch (e){
       list.innerHTML = '<div class="tinyhint">连不上审核后台：' + esc(e.message) + '</div>';
     }
@@ -5215,25 +5268,42 @@ window.__ensureW2V = ensureW2V;
     loadReview(revTab || 'pending');
   }
 
-  async function approve(id, force){
-    $('#revMsg').textContent = '发布中…';
+  async function batchApprove(payload){
+    if (!payload || (!payload.all && (!payload.ids || !payload.ids.length))){
+      $('#revMsg').textContent = '先勾选要通过的条目';
+      return;
+    }
+    const amend = !!($('#revAmend') && $('#revAmend').checked);
+    const body = Object.assign({}, payload, { amend });
+    $('#revMsg').textContent = amend ? '并入当前版本…' : '发布新版本…';
     try {
-      const r = await apiApprove(id, force);
-      if (!r.ok){
-        if (r.status === 409 && !force){
-          if (window.confirm('这条和线上版本冲突（可能刚被改过）。仍然强制覆盖？')){ approve(id, true); return; }
+      const r = await apiApproveBatch(body);
+      if (!r.ok){ $('#revMsg').textContent = errMsg(r); return; }
+      const approved = r.body.approved || [];
+      const skipped = r.body.skipped || [];
+      if (!approved.length){
+        const msg = skipped.length ? (skipped.length + ' 条与线上冲突，未发布。') : '没有可发布的条目。';
+        if (skipped.length && !body.force){
+          if (window.confirm(msg + '\n强制覆盖这些冲突？')){
+            return batchApprove(Object.assign({}, payload, { force: true }));
+          }
         }
-        $('#revMsg').textContent = errMsg(r);
+        $('#revMsg').textContent = msg;
         return;
       }
-      setPending(Math.max(0, pendingN - 1));
+      setPending(Math.max(0, pendingN - approved.length));
       await refreshOverlayCache();
       try { sessionStorage.setItem('wenyan.review.reopen', '1'); } catch(e){}
-      toast('已通过，发布为 v' + r.body.rev + '；页面即将刷新');
+      toast('已通过 ' + approved.length + ' 条，' + (r.body.amended ? '并入 v' : '发布为 v') + r.body.rev
+        + (skipped.length ? '（' + skipped.length + ' 条冲突未发布）' : ''));
       setTimeout(() => location.reload(), 900);
     } catch (e){
       $('#revMsg').textContent = '网络失败：' + e.message;
     }
+  }
+
+  async function approve(id, force){
+    return batchApprove({ ids: [id], force: !!force });
   }
 
   async function reject(id){
@@ -5259,6 +5329,26 @@ window.__ensureW2V = ensureW2V;
       try { sessionStorage.setItem('wenyan.review.reopen', '1'); } catch(e){}
       await refreshOverlayCache();
       toast('已回滚，线上版本 v' + r.body.rev);
+      setTimeout(() => location.reload(), 800);
+    } catch (e){
+      $('#revMsg').textContent = '网络失败：' + e.message;
+    }
+  }
+
+  async function renumber(){
+    const target = Number($('#revNum').value);
+    if (!Number.isInteger(target) || target < 1 || target > 999999){
+      $('#revMsg').textContent = '版本号要是 1–999999 的正整数';
+      return;
+    }
+    if (!window.confirm('把当前版本改为 v' + target + '？\n会清空其他历史版本，只保留当前内容。')) return;
+    $('#revMsg').textContent = '改号中…';
+    try {
+      const r = await apiRenumber(target, true, true);
+      if (!r.ok){ $('#revMsg').textContent = errMsg(r); return; }
+      await refreshOverlayCache();
+      try { sessionStorage.setItem('wenyan.review.reopen', '1'); } catch(e){}
+      toast('当前版本已改为 v' + r.body.rev);
       setTimeout(() => location.reload(), 800);
     } catch (e){
       $('#revMsg').textContent = '网络失败：' + e.message;
@@ -5369,6 +5459,25 @@ window.__ensureW2V = ensureW2V;
   document.querySelectorAll('#revTabs button').forEach(b => {
     b.onclick = () => { if (!hasToken()){ showRevLogin(); return; } loadReview(b.dataset.t); };
   });
+  const aprAll = $('#revApproveAll');
+  if (aprAll) aprAll.onclick = () => {
+    if (!hasToken()){ showRevLogin(); return; }
+    if (!window.confirm('通过全部待审投稿（最多 500 条）？')) return;
+    batchApprove({ all: true });
+  };
+  const aprSel = $('#revApproveSel');
+  if (aprSel) aprSel.onclick = () => {
+    const ids = [...document.querySelectorAll('#revList .revpick')].filter(p => p.checked).map(p => p.dataset.id);
+    if (!ids.length) return;
+    batchApprove({ ids });
+  };
+  const pickAll = $('#revPickAll');
+  if (pickAll) pickAll.onchange = () => {
+    document.querySelectorAll('#revList .revpick').forEach(p => { p.checked = pickAll.checked; });
+    updateRevSel();
+  };
+  const rnBtn = $('#revRenumber');
+  if (rnBtn) rnBtn.onclick = renumber;
 
   function closeModal(id){ const m = $('#' + id); if (m) m.classList.remove('on'); }
   ['mkClose', 'mkCancel'].forEach(id => { const b = $('#' + id); if (b) b.onclick = () => closeModal('mkModal'); });

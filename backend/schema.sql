@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS revisions (
   payload    TEXT NOT NULL,
   summary    TEXT,
   author     TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  updated_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS contributions (

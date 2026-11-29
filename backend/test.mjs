@@ -233,6 +233,35 @@ console.log('— 输入校验与限流 —');
   ok(got429, '1 分钟限流触发 429');
 }
 
+console.log('— 批量通过 / 并入当前版 / 改版本号 —');
+{
+  const before = await call('/api/v1/overlay');
+  const cur = before.body.rev;
+  const a = await post('/api/v1/contributions', { kind: 'edit', aid: 'a4', key: 'b0', w: '壬', m: '批量A' });
+  const b = await post('/api/v1/contributions', { kind: 'edit', aid: 'a4', key: 'b1', w: '戌', m: '批量B' });
+  const batch = await post('/api/v1/admin/contributions/approve-batch', { ids: [a.body.id, b.body.id] }, auth(token));
+  ok(batch.status === 200 && batch.body.approved.length === 2 && batch.body.rev === cur + 1, '两条一次通过，只生成一个新版本', batch.body);
+  const o1 = await call('/api/v1/overlay');
+  ok(o1.body.rev === cur + 1 && o1.body.data.edits['a4:b0'] && o1.body.data.edits['a4:b1'], '批量内容都在同一版里', o1.body.data.edits);
+
+  const c = await post('/api/v1/contributions', { kind: 'edit', aid: 'a4', key: 'b2', w: '壬', m: '并入C' });
+  const amend = await post('/api/v1/admin/contributions/approve-batch', { ids: [c.body.id], amend: true }, auth(token));
+  ok(amend.status === 200 && amend.body.amended === true && amend.body.rev === cur + 1, '并入当前版本不增加版本号', amend.body);
+  const o2 = await call('/api/v1/overlay');
+  ok(o2.body.rev === cur + 1 && o2.body.data.edits['a4:b2'] && o2.body.data.edits['a4:b2'].m === '并入C', '当前版内容已更新', o2.body.data.edits['a4:b2']);
+
+  const rn = await post('/api/v1/admin/renumber', { rev: 1, force: true, clearHistory: true }, auth(token));
+  ok(rn.status === 200 && rn.body.rev === 1 && rn.body.previous === cur + 1, '当前版本改号为 v1', rn.body);
+  const o3 = await call('/api/v1/overlay');
+  ok(o3.body.rev === 1 && o3.body.data.edits['a4:b0'] && o3.body.data.edits['a4:b2'], 'v1 保留了当前内容', o3.body.data.edits);
+  const vs = await call('/api/v1/admin/revisions', { headers: auth(token) });
+  ok(vs.body.current === 1 && vs.body.items.length === 1, '清空历史后只剩 v1', vs.body);
+
+  const d = await post('/api/v1/contributions', { kind: 'edit', aid: 'a4', key: 'b3', w: '壬', m: 'v2test' });
+  const next = await post('/api/v1/admin/contributions/approve-batch', { ids: [d.body.id] }, auth(token));
+  ok(next.status === 200 && next.body.rev === 2, 'v1 之后的下一版是 v2', next.body);
+}
+
 console.log('— CORS —');
 {
   const r = await call('/api/v1/overlay', { method: 'OPTIONS' });

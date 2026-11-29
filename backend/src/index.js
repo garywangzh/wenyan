@@ -266,7 +266,8 @@ async function readRevision(env, rev) {
     payload: normalizeOverlay(JSON.parse(row.payload)),
     summary: row.summary || '',
     author: row.author || '',
-    created_at: row.created_at
+    created_at: row.created_at,
+    updated_at: row.updated_at || row.created_at || null
   };
 }
 
@@ -521,7 +522,9 @@ async function handleOverlay(env, request) {
     if (!r) throw new ApiError(404, 'not_found', '没有这个版次');
     state = r;
   }
-  const etag = '"wy-r' + state.rev + '"';
+  const digest = await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(state.payload)));
+  const hash = [...new Uint8Array(digest)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
+  const etag = '"wy-r' + state.rev + '-' + hash + '"';
   if (request.headers.get('If-None-Match') === etag) {
     return new Response(null, { status: 304, headers: { ...CORS, ETag: etag } });
   }
@@ -533,7 +536,7 @@ async function handleOverlay(env, request) {
   return ok({
     rev: state.rev,
     current: state.rev === cur.rev,
-    updated_at: state.created_at,
+    updated_at: state.updated_at || state.created_at,
     pending: await pendingCount(env),
     data: state.payload
   }, headers);
@@ -650,10 +653,129 @@ async function handleReject(env, id, body) {
   return ok({ id, status: 'rejected', reviewed_at: now });
 }
 
+async function handleBatchApprove(env, body) {
+  const force = !!body.force;
+  const amend = !!body.amend;
+  const all = !!body.all;
+  let ids = [];
+  if (Array.isArray(body.ids)) {
+    ids = [...new Set(body.ids.filter(x => typeof x === 'string' && /^[0-9a-z]{6,32}$/.test(x)))].slice(0, 100);
+  }
+  if (!all && !ids.length) throw new ApiError(400, 'invalid', '没有选择待审投稿');
+  const cur = await currentState(env);
+  let rows = [];
+  if (all) {
+    const r = await env.DB.prepare(
+      "SELECT * FROM contributions WHERE status = 'pending' ORDER BY created_at ASC, id ASC LIMIT 500"
+    ).all();
+    rows = r.results || [];
+  } else {
+    const ph = ids.map(() => '?').join(',');
+    const r = await env.DB.prepare(
+      `SELECT * FROM contributions WHERE status = 'pending' AND id IN (${ph}) ORDER BY created_at ASC, id ASC`
+    ).bind(...ids).all();
+    rows = r.results || [];
+  }
+  if (!rows.length) return ok({ approved: [], skipped: [], rev: cur.rev, amended: amend });
+
+  const payload = clone(cur.payload);
+  const approved = [], skipped = [], labels = [];
+  for (const row of rows) {
+    let c;
+    try {
+      c = {
+        id: row.id, kind: row.kind, aid: row.aid || '', target: row.target || '',
+        payload: JSON.parse(row.payload), author: row.author || '匿名', created_at: row.created_at
+      };
+    } catch (e) {
+      skipped.push({ id: row.id, code: 'bad_payload', message: '投稿内容损坏' });
+      continue;
+    }
+    try {
+      const s = applyChange(payload, c, { force });
+      approved.push(row.id);
+      if (s) labels.push(s);
+    } catch (e) {
+      if (e instanceof ApiError) skipped.push({ id: row.id, code: e.code, message: e.message });
+      else throw e;
+    }
+  }
+  if (!approved.length) return ok({ approved: [], skipped, rev: cur.rev, amended: amend });
+
+  const now = nowIso();
+  const baseSummary = '批量通过 ' + approved.length + ' 条：' + labels.slice(0, 3).join('；') + (labels.length > 3 ? '…' : '');
+  const summary = amend
+    ? ((cur.summary ? cur.summary + '；' : '') + '并入 ' + approved.length + ' 条').slice(0, 300)
+    : baseSummary.slice(0, 300);
+  const ph2 = approved.map(() => '?').join(',');
+  const stmts = [];
+  let rev = cur.rev;
+  if (amend) {
+    stmts.push(
+      env.DB.prepare('UPDATE revisions SET payload = ?, summary = ?, updated_at = ? WHERE rev = ?')
+        .bind(JSON.stringify(payload), summary, now, cur.rev),
+      env.DB.prepare(
+        `UPDATE contributions SET status = 'approved', reviewed_at = ?, reviewed_by = 'admin', applied_rev = ? WHERE status = 'pending' AND id IN (${ph2})`
+      ).bind(now, cur.rev, ...approved)
+    );
+  } else {
+    rev = cur.rev + 1;
+    stmts.push(
+      env.DB.prepare('INSERT INTO revisions (rev, parent, payload, summary, author, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(rev, cur.rev, JSON.stringify(payload), summary, '管理员', now, now),
+      env.DB.prepare("UPDATE settings SET v = ? WHERE k = 'current_rev'").bind(String(rev)),
+      env.DB.prepare(
+        `UPDATE contributions SET status = 'approved', reviewed_at = ?, reviewed_by = 'admin', applied_rev = ? WHERE status = 'pending' AND id IN (${ph2})`
+      ).bind(now, rev, ...approved)
+    );
+  }
+  try {
+    await env.DB.batch(stmts);
+  } catch (e) {
+    throw new ApiError(409, 'concurrent', '恰好有人在同时发布，请刷新后重试');
+  }
+  return ok({ approved, skipped, rev, amended: amend, summary });
+}
+
+/* 管理员手动改当前版本号；目标版本号已存在时需 force=true 覆盖 */
+async function handleRenumber(env, body) {
+  const target = intVal(body.rev, 1, 999999, '版本号');
+  const force = !!body.force;
+  const clearHistory = !!body.clearHistory;
+  const cur = await currentState(env);
+  if (target === cur.rev) return ok({ rev: target, previous: target, changed: false, cleared: false });
+  const all = await env.DB.prepare('SELECT rev FROM revisions').all();
+  const revs = (all.results || []).map(r => Number(r.rev));
+  const targetExists = revs.includes(target);
+  if (targetExists && !force) {
+    throw new ApiError(409, 'occupied', 'v' + target + ' 已被占用；确认覆盖请加 force');
+  }
+  if (!clearHistory && revs.some(r => r !== cur.rev && r > target)) {
+    throw new ApiError(409, 'collision', '目标号低于现有历史版本，未来会撞号；确认清空历史请加 clearHistory');
+  }
+  const stmts = [];
+  if (clearHistory) {
+    stmts.push(env.DB.prepare('DELETE FROM revisions WHERE rev <> ?').bind(cur.rev));
+  } else if (targetExists) {
+    stmts.push(env.DB.prepare('DELETE FROM revisions WHERE rev = ?').bind(target));
+  }
+  stmts.push(
+    env.DB.prepare('UPDATE revisions SET rev = ?, parent = NULL WHERE rev = ?').bind(target, cur.rev),
+    env.DB.prepare("UPDATE settings SET v = ? WHERE k = 'current_rev'").bind(String(target)),
+    env.DB.prepare('UPDATE contributions SET applied_rev = ? WHERE applied_rev = ?').bind(target, cur.rev)
+  );
+  try {
+    await env.DB.batch(stmts);
+  } catch (e) {
+    throw new ApiError(409, 'concurrent', '版本号冲突，请刷新后重试');
+  }
+  return ok({ rev: target, previous: cur.rev, changed: true, cleared: clearHistory });
+}
+
 async function handleRevisions(env, url) {
   const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 40)));
   const res = await env.DB.prepare(
-    'SELECT rev, parent, summary, author, created_at, length(payload) AS size FROM revisions ORDER BY rev DESC LIMIT ?'
+    'SELECT rev, parent, summary, author, created_at, updated_at, length(payload) AS size FROM revisions ORDER BY rev DESC LIMIT ?'
   ).bind(limit).all();
   const cur = await currentRev(env);
   return ok({
@@ -664,6 +786,7 @@ async function handleRevisions(env, url) {
       summary: r.summary || '',
       author: r.author || '',
       created_at: r.created_at,
+      updated_at: r.updated_at || r.created_at,
       size: Number(r.size || 0)
     }))
   });
@@ -805,6 +928,12 @@ export default {
         }
         if (path === API + '/admin/changes' && request.method === 'POST') {
           return await handleAdminChange(request, env);
+        }
+        if (path === API + '/admin/contributions/approve-batch' && request.method === 'POST') {
+          return await handleBatchApprove(env, await readJson(request));
+        }
+        if (path === API + '/admin/renumber' && request.method === 'POST') {
+          return await handleRenumber(env, await readJson(request));
         }
         m = path.match(/^\/api\/v1\/admin\/contributions\/([0-9a-z]{6,32})\/(approve|reject)$/);
         if (m && request.method === 'POST') {
