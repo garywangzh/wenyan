@@ -518,8 +518,10 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 #printArea .p-art > p:first-of-type{break-before:avoid;page-break-before:avoid}
 #printArea .p-name{font-size:9.5pt;color:#333;letter-spacing:.04em;margin:0 0 3pt;border-bottom:1px solid #ccc;padding-bottom:2pt}
 #printArea p{font-size:12pt;line-height:1.5;margin:0 0 2pt;text-align:justify;text-indent:0}
+#printArea .p-tip{font-size:8.8pt;color:#333;letter-spacing:.04em;margin:0 0 4mm;padding-bottom:1.6mm;border-bottom:1px solid #ddd}
 #printArea .pblank{display:inline-block;min-width:2.2em;border-bottom:1px solid #000;margin:0 2px}
-#printArea .pw{font-weight:600}
+#printArea .pw{font-weight:700;border-bottom:1.2px dotted #444;padding:0 1px}
+#printArea .punit{white-space:nowrap}
 #printArea .pline{display:inline-block;border-bottom:1px solid #000;margin:0 2px 0 1px;height:.6em;vertical-align:baseline}
 #printArea .pfill b{font-weight:600}
 #printArea .pfill i{font-style:normal;font-size:8.5pt;color:#555;margin-left:1pt}
@@ -1597,7 +1599,7 @@ html,body{overscroll-behavior:none}
     <div class="exp-sec">
       <div class="exp-lab">版式</div>
       <div class="exp-opts">
-        <label><input type="radio" name="expv" value="blank" checked><span>纯挖空<small>保留原文，词后留横线写释义</small></span></label>
+        <label><input type="radio" name="expv" value="blank" checked><span>纯挖空<small>保留原文，加粗词后括号内留横线写释义</small></span></label>
         <label><input type="radio" name="expv" value="filled"><span>答案填入原文<small>挖空处直接显示词与释义</small></span></label>
         <label><input type="radio" name="expv" value="ans"><span>只要答案<small>按篇列成词汇表</small></span></label>
       </div>
@@ -3059,6 +3061,7 @@ const FAV = {
     const W = document.createElement('div');
     W.id = 'printArea';
     let html = '';
+    if (mode === 'blank') html += '<div class="p-tip">加粗的词：在括号里的横线上写出它在句中的意思。</div>';
     picked.forEach(i => {
       const a = ART[i];
       html += `<article class="p-art${mode === 'ans' ? ' ans' : ''}"><h2>${esc(a.t)}</h2><div class="p-meta">${esc(a.au || '')} · ${esc(a.g)} · 共 ${TOTAL(a)} 处</div>`;
@@ -3078,7 +3081,7 @@ const FAV = {
             else if (seg[0] === 'b'){
               const w = a.ans[seg[1]][0], m = a.ans[seg[1]][1];
               line += mode === 'blank'
-                ? `<span class="pw">${esc(w)}</span><span class="pline" style="width:${Math.max(2.4, m.length > 8 ? 3.2 : 2.4).toFixed(1)}em"></span>`
+                ? `<span class="punit"><span class="pw">${esc(w)}</span>（<span class="pline" style="width:${Math.max(2.4, m.length > 8 ? 3.2 : 2.4).toFixed(1)}em"></span>）</span>`
                 : `<span class="pfill"><b>${esc(w)}</b><i>（${esc(m)}）</i></span>`;
             } else {
               line += `<span class="ppat">${mode === 'blank' ? '句式：________' : esc(a.pats[seg[1]])}</span>`;
