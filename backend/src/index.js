@@ -762,7 +762,9 @@ async function handleRenumber(env, body) {
   stmts.push(
     env.DB.prepare('UPDATE revisions SET rev = ?, parent = NULL WHERE rev = ?').bind(target, cur.rev),
     env.DB.prepare("UPDATE settings SET v = ? WHERE k = 'current_rev'").bind(String(target)),
-    env.DB.prepare('UPDATE contributions SET applied_rev = ? WHERE applied_rev = ?').bind(target, cur.rev)
+    clearHistory
+      ? env.DB.prepare('UPDATE contributions SET applied_rev = ? WHERE applied_rev IS NOT NULL').bind(target)
+      : env.DB.prepare('UPDATE contributions SET applied_rev = ? WHERE applied_rev = ?').bind(target, cur.rev)
   );
   try {
     await env.DB.batch(stmts);
