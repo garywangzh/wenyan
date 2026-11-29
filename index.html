@@ -1027,6 +1027,17 @@ body.app-on::after{opacity:1}
 .cus-pick .hint{font-size:11px;color:var(--muted);align-self:center}
 .cus-msg{min-height:18px;font-family:var(--ui);font-size:11.5px;color:var(--red);margin-top:8px}
 .cus-msg.ok{color:var(--jade)}
+.ce-label{font-family:var(--ui);font-size:11px;letter-spacing:.08em;color:var(--muted);margin:14px 0 5px}
+.cus-exist{max-height:170px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;
+  padding:2px 10px;background:rgba(255,255,255,.4)}
+.cus-exist .ce-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.cus-exist .ce-row:last-child{border-bottom:0}
+.cus-exist .ce-w{font-family:var(--serif);font-size:16px;min-width:2.2em;color:var(--ink)}
+.cus-exist .ce-m{flex:1;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.cus-exist button{flex:0 0 auto;font-family:var(--ui);font-size:10.5px;border:1px solid var(--line-2);
+  border-radius:100px;padding:3px 10px;white-space:nowrap;color:var(--ink-3)}
+.cus-exist button:disabled{opacity:.55}
 
 /* —— 真卷（上海高考文言文一） —— */
 .exam{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -1487,6 +1498,10 @@ html,body{overscroll-behavior:none}
     </div>
     <div id="cusRows"></div>
     <button class="ghost" id="cusAddRow">＋ 再加一个义项</button>
+    <div id="cusExistingWrap" hidden>
+      <div class="ce-label">已有的本机词条 · 可直接提交审核</div>
+      <div class="cus-exist" id="cusExisting"></div>
+    </div>
     <label class="fld" style="margin-top:12px"><span>署名（可选，默认匿名）</span><input id="cusAuthor" maxlength="24" placeholder="匿名" autocomplete="off"></label>
     <div id="cusMsg" class="cus-msg"></div>
     <div class="saveacts" style="margin-top:14px">
@@ -1691,15 +1706,20 @@ const EXAM = [{"y":"17","title":"","author":"","src":"（节选自《旧唐书·
     const items = list.filter(c => c && c.w && Array.isArray(c.s) && c.s.length);
     if (!items.length) return;
     const art = { id: '__custom', g: '自建', t: '自建词条', au: '自行录入', n: '', ans: [], pats: [], ps: [] };
+    const seen = new Set();
     items.forEach(c => {
       c.s.forEach(sn => {
         const ex = String(sn.ex || '');
         if (!ex) return;
         const w = String(c.w);
+        const d = String(sn.d || '');
+        const dedupeKey = w + '\u0001' + ex + '\u0001' + d;
+        if (seen.has(dedupeKey)) return;   // 本机词条与已审线上词条重复时只留一条
+        seen.add(dedupeKey);
         const pos = Number.isInteger(sn.pos) ? sn.pos : ex.indexOf(w);
         if (pos < 0 || ex.slice(pos, pos + w.length) !== w) return;
         const bi = art.ans.length;
-        art.ans.push([w, String(sn.d || '')]);
+        art.ans.push([w, d]);
         const para = [];
         if (pos > 0) para.push(['t', ex.slice(0, pos)]);
         para.push(['b', bi]);
@@ -4101,6 +4121,82 @@ window.__ensureW2V = ensureW2V;
   const modal = $('#cusModal');
   if (!modal) return;
   const rows = $('#cusRows'), msg = $('#cusMsg');
+  const SENT_KEY = 'wenyan.custom.sent.v1';
+  let sent = {};
+  try { sent = JSON.parse(localStorage.getItem(SENT_KEY) || '{}') || {}; } catch(e){ sent = {}; }
+  const saveSent = () => { try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch(e){} };
+
+  function onlineEntries(){ return (window.CUSTOM_LIST || []).filter(x => x && x._remote); }
+  function isOnline(c){
+    return onlineEntries().some(o => o && o.w === c.w && Array.isArray(o.s) && o.s.some(os =>
+      (c.s || []).some(cs => cs && os && cs.ex === os.ex)));
+  }
+
+  function renderExisting(){
+    const wrap = $('#cusExistingWrap'), box = $('#cusExisting');
+    if (!wrap || !box) return;
+    const items = (list || []).filter(c => c && c.w && Array.isArray(c.s) && c.s.length);
+    box.innerHTML = '';
+    if (!items.length){ wrap.hidden = true; return; }
+    wrap.hidden = false;
+    items.forEach(c => {
+      const row = document.createElement('div'); row.className = 'ce-row';
+      const w = document.createElement('span'); w.className = 'ce-w'; w.textContent = c.w;
+      const m = document.createElement('span'); m.className = 'ce-m';
+      m.textContent = (c.s || []).map(x => String(x.d || '')).filter(Boolean).join(' / ');
+      const btn = document.createElement('button');
+      const sid = sent[c.w];
+      if (isOnline(c)){
+        btn.textContent = '已上线';
+        btn.disabled = true;
+        btn.title = '这条词条已在线上，无需重复提交';
+      } else if (sid){
+        btn.textContent = '已提交 #' + sid;
+        btn.disabled = true;
+        btn.title = '等待管理员审核；如需补充义项，可在上方重新填写提交';
+      } else {
+        btn.textContent = '提交审核';
+        btn.onclick = () => submitExisting(c, btn);
+      }
+      row.appendChild(w); row.appendChild(m); row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+
+  async function submitExisting(c, btn){
+    const api = window.__WY_API;
+    if (!api || !api.submit){ msg.className = 'cus-msg'; msg.textContent = '线上服务未加载，稍后再试'; return; }
+    if (isOnline(c)){
+      btn.textContent = '已上线'; btn.disabled = true;
+      msg.className = 'cus-msg';
+      msg.textContent = '「' + c.w + '」已在线上，无需重复提交';
+      return;
+    }
+    const author = ($('#cusAuthor').value || '').trim() || '匿名';
+    const s = (c.s || []).filter(x => x && x.ex && x.d).map(x => ({
+      ex: String(x.ex), d: String(x.d), pos: Number.isInteger(x.pos) ? x.pos : 0
+    }));
+    if (!s.length){ msg.className = 'cus-msg'; msg.textContent = '这条词条没有可提交的义项'; return; }
+    btn.disabled = true; btn.textContent = '提交中…';
+    msg.className = 'cus-msg'; msg.textContent = '';
+    try {
+      const r = await api.submit({ kind: 'add_entry', w: c.w, s, author, note: '本机已有词条' });
+      if (r.ok){
+        sent[c.w] = r.body.id; saveSent();
+        btn.textContent = '已提交 #' + r.body.id;
+        msg.className = 'cus-msg ok';
+        msg.textContent = '「' + c.w + '」已提交，编号 ' + r.body.id + '；管理员审核通过后上线。';
+      } else {
+        btn.disabled = false; btn.textContent = '提交审核';
+        msg.className = 'cus-msg';
+        msg.textContent = (r.body.error && r.body.error.message) || '提交失败';
+      }
+    } catch(e){
+      btn.disabled = false; btn.textContent = '提交审核';
+      msg.className = 'cus-msg';
+      msg.textContent = '网络失败：' + e.message;
+    }
+  }
 
   function occurrences(text, w){
     const out = [];
@@ -4164,6 +4260,7 @@ window.__ensureW2V = ensureW2V;
     rows.innerHTML = ''; msg.textContent = ''; msg.className = 'cus-msg';
     $('#cusW').value = '';
     addRow();
+    renderExisting();
     modal.classList.add('on');
   }
   function close(){ modal.classList.remove('on'); }
@@ -4217,6 +4314,7 @@ window.__ensureW2V = ensureW2V;
     try {
       const r = await window.__WY_API.submit({ kind: 'add_entry', w: c.w, s: c.items, author, note: '' });
       if (r.ok){
+        sent[c.w] = r.body.id; saveSent();
         msg.className = 'cus-msg ok';
         msg.textContent = '已提交，编号 ' + r.body.id + '。管理员审核通过后上线；驳回则维持现有版本。';
         if ($('#cusSave')) $('#cusSave').disabled = true;
